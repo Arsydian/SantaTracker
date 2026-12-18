@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchFlights } from '../lib/flights';
+import { fetchFlights, type ClientFlightSource } from '../lib/flights';
 import type { AircraftContact } from '../types/telemetry';
 
 export type FeedStatus = 'loading' | 'live' | 'stale' | 'error';
@@ -12,13 +12,13 @@ export type FeedStatus = 'loading' | 'live' | 'stale' | 'error';
 export interface UseFlightsReturn {
   aircraft: AircraftContact[];
   status: FeedStatus;
-  source: 'airplanes.live' | 'adsb.lol' | 'unavailable';
+  source: ClientFlightSource;
   lastUpdated: string | null;
   error: string | null;
   refreshNow: () => void;
 }
 
-const POLL_INTERVAL_MS = 10_000;
+const POLL_INTERVAL_MS = 12_000;
 
 /**
  * Polls live ADS-B traffic and notifies optional dispatch callback when contacts enter/exit.
@@ -31,9 +31,7 @@ export function useFlights(
 ): UseFlightsReturn {
   const [aircraft, setAircraft] = useState<AircraftContact[]>([]);
   const [status, setStatus] = useState<FeedStatus>('loading');
-  const [source, setSource] = useState<'airplanes.live' | 'adsb.lol' | 'unavailable'>(
-    'unavailable',
-  );
+  const [source, setSource] = useState<ClientFlightSource>('unavailable');
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 

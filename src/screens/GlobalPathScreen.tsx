@@ -6,7 +6,7 @@
  */
 
 import { useMemo } from 'react';
-import { AnalogMeter } from '../components/hardware/AnalogMeter';
+import { CircularGauge } from '../components/hardware/CircularGauge';
 import { ConsolePanel } from '../components/hardware/ConsolePanel';
 import { CrtScreen } from '../components/hardware/CrtScreen';
 import { NixieDisplay } from '../components/hardware/NixieDisplay';
@@ -151,7 +151,7 @@ export function GlobalPathScreen({ now, mission, settings }: GlobalPathScreenPro
   const giftsShort = (mission.sleigh.giftsDelivered / 1_000_000).toFixed(1).padStart(6, '0');
 
   return (
-    <div className="animate-screen-in flex-1 min-h-0 grid grid-cols-12 grid-rows-12 gap-3 p-3">
+    <div className="theme-screen-grid animate-screen-in flex-1 min-h-0 grid grid-cols-12 grid-rows-12 gap-3 p-3">
       {/* Main World Trajectory Map (Cols 1-9, Rows 1-8) */}
       <ConsolePanel
         title="GLOBAL TRAJECTORY & LIVE CORRIDORS"
@@ -304,26 +304,30 @@ export function GlobalPathScreen({ now, mission, settings }: GlobalPathScreenPro
             <NixieDisplay value={giftsShort} label="GIFTS DELIVERED (MILLIONS)" size="md" />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <AnalogMeter
-              label="GROUND SPEED"
+          <div className="grid grid-cols-2 gap-2 flex-[1.2] min-h-0">
+            <CircularGauge
+              label="AIRSPEED"
               value={mission.sleigh.groundSpeedKt}
               min={0}
               max={5000}
-              unit="KT"
+              unit="KNOTS"
               readout={`${mission.sleigh.groundSpeedKt} KT`}
+              sublabel={`MACH ${mission.sleigh.machNumber.toFixed(2)}`}
               redZoneStart={0.85}
-              compact
+              majorTicks={5}
+              className="h-full"
             />
-            <AnalogMeter
-              label="CRUISE ALT"
+            <CircularGauge
+              label="ALTIMETER"
               value={mission.sleigh.altitudeFl}
               min={0}
               max={450}
               unit="FL"
               readout={`FL${String(mission.sleigh.altitudeFl).padStart(3, '0')}`}
+              sublabel={`${mission.sleigh.altitudeFt.toLocaleString()} FT`}
               redZoneStart={0.88}
-              compact
+              majorTicks={5}
+              className="h-full"
             />
           </div>
 

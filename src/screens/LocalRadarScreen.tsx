@@ -11,6 +11,7 @@ import { ConsolePanel } from '../components/hardware/ConsolePanel';
 import { CrtScreen } from '../components/hardware/CrtScreen';
 import { JewelLamp } from '../components/hardware/JewelLamp';
 import { RotarySwitch } from '../components/hardware/RotarySwitch';
+import type { ClientFlightSource } from '../lib/flights';
 import type { FeedStatus } from '../hooks/useFlights';
 import { formatAltitude, formatSpeedKt } from '../lib/flights';
 import { cardinalDirection, formatCoord, projectToRadar } from '../lib/geo';
@@ -30,7 +31,7 @@ interface LocalRadarScreenProps {
   mission: MissionState;
   aircraft: AircraftContact[];
   flightStatus: FeedStatus;
-  flightSource: 'airplanes.live' | 'adsb.lol' | 'unavailable';
+  flightSource: ClientFlightSource;
   flightError: string | null;
   weather: WeatherTelemetry | null;
   events: DispatchEvent[];
@@ -402,7 +403,7 @@ export function LocalRadarScreen({
   const wxCondition = evaluateSleighConditions(weather);
 
   return (
-    <div className="animate-screen-in flex-1 min-h-0 grid grid-cols-12 grid-rows-12 gap-3 p-3">
+    <div className="theme-screen-grid animate-screen-in flex-1 min-h-0 grid grid-cols-12 grid-rows-12 gap-3 p-3">
       {/* Left/Center (Cols 1-7, Rows 1-12): PPI Radar Scope */}
       <ConsolePanel
         title="LOCAL SECTOR PPI RADAR"

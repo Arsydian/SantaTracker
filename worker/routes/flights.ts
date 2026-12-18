@@ -1,10 +1,11 @@
 /**
  * Cloudflare Worker route handler for `/api/flights`.
- * Queries airplanes.live as primary ADS-B feed with adsb.lol fallback,
- * normalizes aircraft records, and caches results for 8 seconds at the edge.
+ * Queries a 4-provider ADS-B fallback chain (adsb.lol -> adsb.fi -> OpenSky -> airplanes.live),
+ * normalizes aircraft records, and caches results for 12 seconds at the edge.
  */
 
 import {
+  type FlightFeedSource,
   type FlightsApiResponse,
   type NormalizedAircraft,
   jsonResponse,
@@ -32,16 +33,43 @@ interface RawAdsbAircraft {
 
 interface RawAdsbResponse {
   ac?: RawAdsbAircraft[];
+  aircraft?: RawAdsbAircraft[];
+}
+
+type OpenSkyStateTuple = [
+  string, // 0: icao24 hex
+  string | null, // 1: callsign
+  string, // 2: origin_country
+  number | null, // 3: time_position
+  number, // 4: last_contact
+  number | null, // 5: longitude
+  number | null, // 6: latitude
+  number | null, // 7: baro_altitude (meters)
+  boolean, // 8: on_ground
+  number | null, // 9: velocity (m/s)
+  number | null, // 10: true_track (deg)
+  number | null, // 11: vertical_rate (m/s)
+  number[] | null, // 12: sensors
+  number | null, // 13: geo_altitude (meters)
+  string | null, // 14: squawk
+  boolean, // 15: spi
+  number, // 16: position_source
+  number?, // 17: category (optional)
+];
+
+interface RawOpenSkyResponse {
+  time?: number;
+  states?: OpenSkyStateTuple[] | null;
 }
 
 const MAX_AIRCRAFT = 150;
-const CACHE_TTL_SECONDS = 8;
-const UPSTREAM_TIMEOUT_MS = 6000;
+const CACHE_TTL_SECONDS = 12;
+const UPSTREAM_TIMEOUT_MS = 5500;
 
 /**
- * Normalizes a raw ADS-B v2 aircraft record into our strict frontend contract.
+ * Normalizes a raw ADS-B v2 aircraft record (used by adsb.lol, adsb.fi, airplanes.live).
  */
-function normalizeAircraft(raw: RawAdsbAircraft): NormalizedAircraft | null {
+function normalizeAdsbAircraft(raw: RawAdsbAircraft): NormalizedAircraft | null {
   if (typeof raw.lat !== 'number' || typeof raw.lon !== 'number') {
     return null;
   }
@@ -59,7 +87,8 @@ function normalizeAircraft(raw: RawAdsbAircraft): NormalizedAircraft | null {
     altitudeFt = Math.round(raw.alt_geom);
   }
 
-  const callsign = (raw.flight ?? '').trim() || (raw.r ?? '').trim() || (raw.hex ?? 'UNKN').toUpperCase();
+  const callsign =
+    (raw.flight ?? '').trim() || (raw.r ?? '').trim() || (raw.hex ?? 'UNKN').toUpperCase();
   const verticalRate =
     typeof raw.baro_rate === 'number' && Number.isFinite(raw.baro_rate)
       ? Math.round(raw.baro_rate)
@@ -76,43 +105,134 @@ function normalizeAircraft(raw: RawAdsbAircraft): NormalizedAircraft | null {
     lon: raw.lon,
     altitudeFt,
     groundSpeedKt: typeof raw.gs === 'number' && Number.isFinite(raw.gs) ? Math.round(raw.gs) : null,
-    trackDeg: typeof raw.track === 'number' && Number.isFinite(raw.track) ? Math.round(raw.track) % 360 : null,
+    trackDeg:
+      typeof raw.track === 'number' && Number.isFinite(raw.track)
+        ? Math.round(raw.track) % 360
+        : null,
     verticalRateFpm: verticalRate,
     squawk: raw.squawk ? String(raw.squawk).trim() : null,
     category: raw.category ? String(raw.category).trim() : null,
-    seenSec: typeof raw.seen === 'number' && Number.isFinite(raw.seen) ? Number(raw.seen.toFixed(1)) : null,
+    seenSec:
+      typeof raw.seen === 'number' && Number.isFinite(raw.seen) ? Number(raw.seen.toFixed(1)) : null,
     onGround,
   };
 }
 
 /**
- * Fetches and parses an upstream ADS-B v2 endpoint with an abort timeout.
+ * Fetches an ADS-B v2 JSON feed supporting both `ac` (adsb.lol/airplanes.live)
+ * and `aircraft` (adsb.fi) array keys.
  */
-async function fetchAdsbFeed(endpointUrl: string): Promise<NormalizedAircraft[]> {
+async function fetchAdsbV2Feed(endpointUrl: string): Promise<NormalizedAircraft[]> {
   const response = await fetch(endpointUrl, {
-    headers: {
-      Accept: 'application/json',
-      'User-Agent': 'NORAD66-SantaTracker/0.1.0',
-    },
+    headers: { Accept: 'application/json' },
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
 
   if (!response.ok) {
-    throw new Error(`Upstream HTTP ${response.status}`);
+    throw new Error(`HTTP ${response.status}`);
   }
 
   const data = (await response.json()) as RawAdsbResponse;
-  const list = Array.isArray(data.ac) ? data.ac : [];
+  const list = Array.isArray(data.ac)
+    ? data.ac
+    : Array.isArray(data.aircraft)
+      ? data.aircraft
+      : [];
+
   const normalized: NormalizedAircraft[] = [];
   for (const item of list) {
-    const clean = normalizeAircraft(item);
+    const clean = normalizeAdsbAircraft(item);
     if (clean) {
       normalized.push(clean);
-      if (normalized.length >= MAX_AIRCRAFT) {
-        break;
-      }
+      if (normalized.length >= MAX_AIRCRAFT) break;
     }
   }
+  return normalized;
+}
+
+/**
+ * Maps OpenSky numeric emitter category to ADS-B A-category code for consistent tagging.
+ */
+function mapOpenSkyCategory(cat?: number): string | null {
+  if (cat === 2) return 'A1';
+  if (cat === 3) return 'A2';
+  if (cat === 4 || cat === 5) return 'A3';
+  if (cat === 6) return 'A5';
+  if (cat === 8) return 'A7';
+  return null;
+}
+
+/**
+ * Fetches live state vectors inside a lat/lon bounding box from OpenSky Network.
+ */
+async function fetchOpenSkyFeed(
+  lat: number,
+  lon: number,
+  radiusNm: number,
+): Promise<NormalizedAircraft[]> {
+  const dLat = radiusNm / 60;
+  const cosLat = Math.max(0.15, Math.cos((lat * Math.PI) / 180));
+  const dLon = radiusNm / (60 * cosLat);
+
+  const lamin = Math.max(-90, lat - dLat).toFixed(4);
+  const lamax = Math.min(90, lat + dLat).toFixed(4);
+  const lomin = Math.max(-180, lon - dLon).toFixed(4);
+  const lomax = Math.min(180, lon + dLon).toFixed(4);
+
+  const url = `https://opensky-network.org/api/states/all?lamin=${lamin}&lomin=${lomin}&lamax=${lamax}&lomax=${lomax}`;
+  const response = await fetch(url, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+
+  const data = (await response.json()) as RawOpenSkyResponse;
+  const states = Array.isArray(data.states) ? data.states : [];
+  const normalized: NormalizedAircraft[] = [];
+
+  for (const s of states) {
+    const sLon = s[5];
+    const sLat = s[6];
+    if (typeof sLat !== 'number' || typeof sLon !== 'number') continue;
+    if (!Number.isFinite(sLat) || !Number.isFinite(sLon)) continue;
+
+    const onGround = Boolean(s[8]);
+    const altM = s[7] ?? s[13];
+    const altitudeFt = onGround
+      ? 0
+      : typeof altM === 'number' && Number.isFinite(altM)
+        ? Math.round(altM * 3.28084)
+        : null;
+
+    const hex = (s[0] ?? '000000').toLowerCase();
+    const callsign = (s[1] ?? '').trim() || hex.toUpperCase();
+
+    normalized.push({
+      hex,
+      callsign,
+      type: 'ADS-B',
+      registration: '',
+      lat: sLat,
+      lon: sLon,
+      altitudeFt,
+      groundSpeedKt:
+        typeof s[9] === 'number' && Number.isFinite(s[9]) ? Math.round(s[9] * 1.94384) : null,
+      trackDeg:
+        typeof s[10] === 'number' && Number.isFinite(s[10]) ? Math.round(s[10]) % 360 : null,
+      verticalRateFpm:
+        typeof s[11] === 'number' && Number.isFinite(s[11]) ? Math.round(s[11] * 196.85) : null,
+      squawk: s[14] ? String(s[14]).trim() : null,
+      category: mapOpenSkyCategory(s[17]),
+      seenSec: null,
+      onGround,
+    });
+
+    if (normalized.length >= MAX_AIRCRAFT) break;
+  }
+
   return normalized;
 }
 
@@ -182,43 +302,64 @@ export async function handleFlightsRequest(
     }
   }
 
-  const primaryUrl = `https://api.airplanes.live/v2/point/${roundedLat}/${roundedLon}/${radiusNm}`;
-  const fallbackUrl = `https://api.adsb.lol/v2/point/${roundedLat}/${roundedLon}/${radiusNm}`;
+  const providers: Array<{ name: Exclude<FlightFeedSource, 'unavailable'>; run: () => Promise<NormalizedAircraft[]> }> = [
+    {
+      name: 'adsb.lol',
+      run: () => fetchAdsbV2Feed(`https://api.adsb.lol/v2/point/${roundedLat}/${roundedLon}/${radiusNm}`),
+    },
+    {
+      name: 'adsb.fi',
+      run: () =>
+        fetchAdsbV2Feed(
+          `https://opendata.adsb.fi/api/v2/lat/${roundedLat}/lon/${roundedLon}/dist/${radiusNm}`,
+        ),
+    },
+    {
+      name: 'opensky',
+      run: () => fetchOpenSkyFeed(roundedLat, roundedLon, radiusNm),
+    },
+    {
+      name: 'airplanes.live',
+      run: () =>
+        fetchAdsbV2Feed(`https://api.airplanes.live/v2/point/${roundedLat}/${roundedLon}/${radiusNm}`),
+    },
+  ];
 
   let aircraft: NormalizedAircraft[] = [];
-  let source: FlightsApiResponse['source'] = 'unavailable';
+  let source: FlightFeedSource = 'unavailable';
+  const providerErrors: string[] = [];
 
-  try {
-    aircraft = await fetchAdsbFeed(primaryUrl);
-    source = 'airplanes.live';
-  } catch (primaryErr) {
-    logEvent('warn', 'flights_primary_failed', {
-      provider: 'airplanes.live',
-      error: String(primaryErr),
-    });
-
+  for (const provider of providers) {
     try {
-      aircraft = await fetchAdsbFeed(fallbackUrl);
-      source = 'adsb.lol';
-    } catch (fallbackErr) {
-      logEvent('error', 'flights_all_providers_failed', {
-        primaryError: String(primaryErr),
-        fallbackError: String(fallbackErr),
+      aircraft = await provider.run();
+      source = provider.name;
+      break;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      providerErrors.push(`${provider.name}: ${msg}`);
+      logEvent('warn', 'flights_provider_failed', {
+        provider: provider.name,
+        error: msg,
       });
-      return jsonResponse(
-        {
-          ok: false,
-          source: 'unavailable',
-          fetchedAt: new Date().toISOString(),
-          center: { lat: roundedLat, lon: roundedLon },
-          radiusNm,
-          count: 0,
-          aircraft: [],
-          error: 'Upstream ADS-B feeds are temporarily unavailable',
-        } satisfies FlightsApiResponse,
-        502,
-      );
     }
+  }
+
+  if (source === 'unavailable') {
+    logEvent('error', 'flights_all_providers_failed', { providerErrors });
+    return jsonResponse(
+      {
+        ok: false,
+        source: 'unavailable',
+        fetchedAt: new Date().toISOString(),
+        center: { lat: roundedLat, lon: roundedLon },
+        radiusNm,
+        count: 0,
+        aircraft: [],
+        error: `All upstream ADS-B feeds unavailable (${providerErrors.join('; ')})`,
+        providerErrors,
+      } satisfies FlightsApiResponse,
+      502,
+    );
   }
 
   const payload: FlightsApiResponse = {

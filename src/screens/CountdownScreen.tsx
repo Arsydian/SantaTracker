@@ -1,18 +1,20 @@
 /**
  * Screen 01: NORAD-66 Mission Countdown & Delivery Clock.
- * Features glowing Nixie T-minus tubes, Flight Director Go/No-Go lamp bank,
- * live Open-Meteo Rooftop & Chimney Weather Check, and global sector flyover schedule.
+ * Features a wall-monitor-scale Nixie T-minus clock, Flight Director Go/No-Go lamp bank,
+ * live Open-Meteo Rooftop & Chimney Weather Check with aviation wind compass & cloud gauges,
+ * and global sector flyover schedule.
  */
 
-import { AnalogMeter } from '../components/hardware/AnalogMeter';
+import { CircularGauge } from '../components/hardware/CircularGauge';
 import { ConsolePanel } from '../components/hardware/ConsolePanel';
 import { CrtScreen } from '../components/hardware/CrtScreen';
 import { JewelLamp, type LampColor } from '../components/hardware/JewelLamp';
-import { NixieDisplay } from '../components/hardware/NixieDisplay';
+import { NixieColon, NixieDisplay } from '../components/hardware/NixieDisplay';
+import { WindCompassGauge } from '../components/hardware/WindCompassGauge';
+import type { FeedStatus } from '../hooks/useFlights';
 import { cardinalDirection, formatCoord } from '../lib/geo';
 import { computeCountdown } from '../lib/mission';
 import { evaluateSleighConditions, formatTemperature, formatVisibility } from '../lib/weather';
-import type { FeedStatus } from '../hooks/useFlights';
 import type { AppSettings } from '../types/settings';
 import type { MissionState, WeatherTelemetry } from '../types/telemetry';
 
@@ -139,8 +141,8 @@ export function CountdownScreen({
   ];
 
   return (
-    <div className="animate-screen-in flex-1 min-h-0 grid grid-cols-12 grid-rows-12 gap-3 p-3">
-      {/* Top Left + Center (Cols 1-8, Rows 1-7): Master T-Minus Nixie Clock */}
+    <div className="theme-screen-grid animate-screen-in flex-1 min-h-0 grid grid-cols-12 grid-rows-12 gap-3 p-3">
+      {/* Top Left + Center (Cols 1-8, Rows 1-7): Hero Master T-Minus Nixie Clock */}
       <ConsolePanel
         title="MASTER T-MINUS MISSION CLOCK"
         subtitle={
@@ -157,26 +159,26 @@ export function CountdownScreen({
           </span>
         }
       >
-        <CrtScreen className="flex-1 p-4 flex flex-col justify-between">
+        <CrtScreen className="flex-1 px-4 py-3 flex flex-col justify-between">
           <div className="flex items-center justify-between text-[11px] font-mono-tech phosphor-text opacity-85">
             <span>
-              STATION SECTOR: {formatCoord(settings.lat, 'lat')} / {formatCoord(settings.lon, 'lon')}
+              SECTOR: {formatCoord(settings.lat, 'lat')} / {formatCoord(settings.lon, 'lon')}
             </span>
             <span>UTC SYNC: {now.toISOString().slice(0, 19).replace('T', ' ')}Z</span>
           </div>
 
-          <div className="flex items-center justify-center gap-3 sm:gap-5 my-auto py-2 flex-wrap">
-            <NixieDisplay value={pad2(primaryClock.days)} label="DAYS" size="xl" />
-            <span className="nixie-digit font-mono-tech text-3xl sm:text-5xl font-bold pb-5">:</span>
-            <NixieDisplay value={pad2(primaryClock.hours)} label="HOURS" size="xl" />
-            <span className="nixie-digit font-mono-tech text-3xl sm:text-5xl font-bold pb-5">:</span>
-            <NixieDisplay value={pad2(primaryClock.minutes)} label="MINUTES" size="xl" />
-            <span className="nixie-digit font-mono-tech text-3xl sm:text-5xl font-bold pb-5">:</span>
-            <NixieDisplay value={pad2(primaryClock.seconds)} label="SECONDS" size="xl" />
+          <div className="flex items-center justify-center gap-2 sm:gap-4 my-auto py-1">
+            <NixieDisplay value={pad2(primaryClock.days)} label="DAYS" size="hero" />
+            <NixieColon hero />
+            <NixieDisplay value={pad2(primaryClock.hours)} label="HOURS" size="hero" />
+            <NixieColon hero />
+            <NixieDisplay value={pad2(primaryClock.minutes)} label="MINUTES" size="hero" />
+            <NixieColon hero />
+            <NixieDisplay value={pad2(primaryClock.seconds)} label="SECONDS" size="hero" />
           </div>
 
           <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 font-mono-tech text-[11px]">
-            <div className="px-2 py-1 rounded bg-black/30">
+            <div className="px-2.5 py-1 rounded bg-black/30">
               <div className="text-[9px] text-[var(--text-muted)] uppercase">LOCAL MIDNIGHT</div>
               <div className="phosphor-text font-semibold">
                 {pad2(mission.localMidnightCountdown.days)}D{' '}
@@ -184,13 +186,13 @@ export function CountdownScreen({
                 {pad2(mission.localMidnightCountdown.minutes)}M
               </div>
             </div>
-            <div className="px-2 py-1 rounded bg-black/30">
+            <div className="px-2.5 py-1 rounded bg-black/30">
               <div className="text-[9px] text-[var(--text-muted)] uppercase">SLEIGH STATUS</div>
               <div className="text-[var(--accent)] font-semibold truncate">
                 {isAirborne ? `OVER ${mission.sleigh.currentCity.toUpperCase()}` : 'NORTH POLE PAD'}
               </div>
             </div>
-            <div className="px-2 py-1 rounded bg-black/30">
+            <div className="px-2.5 py-1 rounded bg-black/30">
               <div className="text-[9px] text-[var(--text-muted)] uppercase">LOCAL RADAR</div>
               <div className="phosphor-text font-semibold">
                 {flightCount} LIVE CONTACTS ({settings.radarRangeNm} NM)
@@ -223,35 +225,30 @@ export function CountdownScreen({
         }
       >
         <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
-          <div className="grid grid-cols-2 gap-2">
-            <AnalogMeter
-              label="SURFACE WIND"
-              value={weather?.windSpeedKt ?? 0}
-              min={0}
-              max={45}
-              unit="KT"
-              readout={
-                weather
-                  ? `${weather.windSpeedKt} KT ${cardinalDirection(weather.windDirectionDeg)}`
-                  : '-- KT'
-              }
-              redZoneStart={0.68}
-              compact
+          <div className="grid grid-cols-2 gap-2 flex-[1.2] min-h-0">
+            <WindCompassGauge
+              speedKt={weather?.windSpeedKt ?? 0}
+              directionDeg={weather?.windDirectionDeg ?? 0}
+              cardinal={weather ? cardinalDirection(weather.windDirectionDeg) : '--'}
+              gustsKt={weather?.windGustsKt}
+              className="h-full"
             />
-            <AnalogMeter
-              label="CLOUD CEILING"
+            <CircularGauge
+              label="CLOUD COVER"
               value={weather?.cloudCoverPct ?? 0}
               min={0}
               max={100}
-              unit="%"
-              readout={weather ? `${weather.cloudCoverPct}% COV` : '--%'}
+              unit="% SKY"
+              readout={weather ? `${weather.cloudCoverPct}%` : '--%'}
+              sublabel={weather?.weatherLabel ?? 'SYNC'}
               redZoneStart={0.85}
-              compact
+              majorTicks={5}
+              className="h-full"
             />
           </div>
 
           <CrtScreen className="flex-1 p-2.5 flex flex-col justify-between">
-            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 font-mono-tech text-xs">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono-tech text-xs">
               <div>
                 <div className="text-[9px] text-[var(--text-muted)]">TEMPERATURE</div>
                 <div className="phosphor-text font-bold text-sm">
@@ -277,7 +274,7 @@ export function CountdownScreen({
                 </div>
               </div>
             </div>
-            <div className="pt-1.5 border-t border-white/10 font-mono-tech text-[10px] text-[var(--accent)]">
+            <div className="pt-1 border-t border-white/10 font-mono-tech text-[10px] text-[var(--accent)] truncate">
               &gt; {condition.summary}
             </div>
           </CrtScreen>

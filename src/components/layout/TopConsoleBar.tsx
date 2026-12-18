@@ -67,34 +67,38 @@ export function TopConsoleBar({
 
   return (
     <header
-      className={`hardware-panel mx-3 mt-2.5 px-3 py-2 rounded-lg flex items-center justify-between gap-2 shrink-0 transition-all duration-300 ${
+      className={`hardware-panel mx-3 mt-2.5 px-3 py-1.5 rounded-lg flex items-center justify-between gap-2 shrink-0 transition-all duration-300 ${
         chromeHidden ? 'opacity-0 -translate-y-3 pointer-events-none h-0 mt-0 py-0 overflow-hidden border-0' : 'opacity-100'
       }`}
     >
       {/* Left: Station Brand & Mission Phase */}
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 min-w-0 shrink overflow-hidden">
+        <div className="flex items-center gap-2 min-w-0">
           <JewelLamp
             color={phase === 'airborne' ? 'red' : 'green'}
             active
             pulse={phase === 'airborne'}
             size="md"
           />
-          <div>
-            <div className="font-display text-xs sm:text-sm font-extrabold tracking-[0.16em] uppercase text-[var(--text-primary)] leading-none">
-              NORAD-66 <span className="text-[var(--accent)]">SANTA &amp; AIRSPACE</span>
+          <div className="min-w-0">
+            <div className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[var(--text-primary)] leading-none whitespace-nowrap">
+              NORAD-66 <span className="text-[var(--accent)] hidden 2xl:inline">SANTA &amp; AIRSPACE</span>
             </div>
-            <div className="font-mono-tech text-[10px] tracking-wider uppercase text-[var(--text-muted)] mt-0.5 flex items-center gap-2">
-              <span>{locationLabel}</span>
+            <div className="font-mono-tech text-[10px] tracking-wider uppercase text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 truncate">
+              <span className="truncate max-w-28">{locationLabel}</span>
               <span className="opacity-40">•</span>
-              <span className={phase === 'airborne' ? 'text-red-400 font-semibold' : 'text-[var(--phosphor)]'}>
+              <span
+                className={`whitespace-nowrap ${
+                  phase === 'airborne' ? 'text-red-400 font-semibold' : 'text-[var(--phosphor)]'
+                }`}
+              >
                 {phase === 'airborne'
                   ? isSimulated
-                    ? 'TEST FLIGHT ACTIVE'
-                    : 'SLEIGH AIRBORNE'
+                    ? 'TEST FLIGHT'
+                    : 'AIRBORNE'
                   : phase === 'complete'
-                    ? 'MISSION COMPLETE'
-                    : 'PRE-LAUNCH STANDBY'}
+                    ? 'COMPLETE'
+                    : 'PRE-LAUNCH'}
               </span>
             </div>
           </div>
@@ -102,7 +106,7 @@ export function TopConsoleBar({
       </div>
 
       {/* Center: 5 Hardware Screen Selector Buttons */}
-      <nav aria-label="Console Screens" className="flex items-center gap-1.5">
+      <nav aria-label="Console Screens" className="flex items-center gap-1.5 shrink-0">
         {ALL_SCREENS.map((id) => {
           const meta = SCREEN_META[id];
           const isActive = activeScreen === id;
@@ -114,16 +118,16 @@ export function TopConsoleBar({
               type="button"
               onClick={() => onSelectScreen(id)}
               title={`${meta.title} (Key ${meta.code.replace('0', '')})`}
-              className={`tactile-btn relative overflow-hidden px-2.5 py-1.5 rounded flex items-center gap-1.5 cursor-pointer ${
+              className={`tactile-btn relative overflow-hidden px-2.5 py-1.5 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 isActive
                   ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--text-primary)]'
                   : 'bg-black/35 text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <span className="material-symbols-outlined text-[15px] leading-none">
+              <span className="material-symbols-outlined text-[15px] leading-none shrink-0">
                 {meta.icon}
               </span>
-              <span className="font-display text-[10px] xl:text-[11px] font-extrabold tracking-[0.12em] uppercase hidden md:inline">
+              <span className="font-display text-[10px] font-extrabold tracking-[0.11em] uppercase hidden md:inline">
                 {meta.shortLabel}
               </span>
               {wallMode && inRotation && (

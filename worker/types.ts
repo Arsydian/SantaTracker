@@ -2,7 +2,12 @@
  * Shared TypeScript types and structured JSON logger for the Cloudflare Worker API proxy.
  */
 
-export type FlightFeedSource = 'airplanes.live' | 'adsb.lol' | 'unavailable';
+export type FlightFeedSource =
+  | 'adsb.lol'
+  | 'adsb.fi'
+  | 'opensky'
+  | 'airplanes.live'
+  | 'unavailable';
 
 export interface NormalizedAircraft {
   hex: string;
@@ -30,6 +35,7 @@ export interface FlightsApiResponse {
   count: number;
   aircraft: NormalizedAircraft[];
   error?: string;
+  providerErrors?: string[];
 }
 
 export interface WeatherApiResponse {

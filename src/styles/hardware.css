@@ -1,12 +1,14 @@
 /**
- * Photorealistic 3D instrumentation styles adapted from the Stitch NORAD-66 reference screens:
- * metallic chassis, machined corner screws, recessed CRT glass with toggleable patina,
- * glowing Nixie tubes, TEAC cream analog meters, tactile toggle switches, and jewel lamps.
+ * Photorealistic 3D instrumentation styles and theme-specific architectural overlays.
  */
 
 .chassis-bg {
   background-color: var(--bg-base);
   background-image: var(--chassis-bg);
+}
+
+[data-theme='modern-mission'] .chassis-bg {
+  background-size: auto, 24px 24px, auto;
 }
 
 .hardware-panel {
@@ -15,33 +17,121 @@
   backdrop-filter: var(--panel-backdrop);
   -webkit-backdrop-filter: var(--panel-backdrop);
   border: 1px solid var(--panel-border);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.55),
-    0 12px 26px rgba(0, 0, 0, 0.55),
-    0 3px 8px rgba(0, 0, 0, 0.45);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--panel-shadow);
 }
 
-.hardware-screws::before,
-.hardware-screws::after {
+/* Cozy North Pole: Double-bevel antique brass frame accent */
+[data-theme='cozy-north-pole'] .hardware-panel {
+  border-width: 2px;
+}
+
+/* Silent Night Tech: Extra breathing room for wavy snowdrift caps */
+[data-theme='silent-night-tech'] .theme-screen-grid {
+  gap: 0.95rem;
+  padding-top: 0.95rem;
+}
+
+/* Theme decorative layers (toggled strictly via [data-theme] selectors) */
+.theme-snow-cap,
+.theme-frost-corners,
+.theme-hud-brackets {
+  display: none;
+}
+
+[data-theme='silent-night-tech'] .theme-snow-cap,
+[data-theme='silent-night-tech'] .theme-frost-corners {
+  display: block;
+}
+
+[data-theme='modern-mission'] .theme-hud-brackets {
+  display: block;
+}
+
+/* Modern Mission Control cyan HUD corner brackets */
+.hud-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: rgba(56, 189, 248, 0.72);
+}
+.hud-tl {
+  top: 4px;
+  left: 4px;
+  border-top: 2px solid;
+  border-left: 2px solid;
+  border-top-left-radius: 4px;
+}
+.hud-tr {
+  top: 4px;
+  right: 4px;
+  border-top: 2px solid;
+  border-right: 2px solid;
+  border-top-right-radius: 4px;
+}
+.hud-bl {
+  bottom: 4px;
+  left: 4px;
+  border-bottom: 2px solid;
+  border-left: 2px solid;
+  border-bottom-left-radius: 4px;
+}
+.hud-br {
+  bottom: 4px;
+  right: 4px;
+  border-bottom: 2px solid;
+  border-right: 2px solid;
+  border-bottom-right-radius: 4px;
+}
+
+/* NORAD-66 & Cozy North Pole machined corner screws / brass rivets */
+.theme-corner-screws {
+  display: block;
+}
+[data-theme='modern-mission'] .theme-corner-screws,
+[data-theme='silent-night-tech'] .theme-corner-screws {
+  display: none;
+}
+
+.corner-screw {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #9ca3af 0%, #4b5563 55%, #111827 88%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.85);
+  z-index: 25;
+}
+.corner-screw::after {
   content: '';
   position: absolute;
-  inset: 7px;
-  pointer-events: none;
-  opacity: var(--screw-opacity);
-  background-repeat: no-repeat;
-  background-size: 9px 9px;
-  background-image:
-    radial-gradient(circle, #7a8a82 0%, #2c3532 55%, #090d0c 72%, transparent 76%),
-    radial-gradient(circle, #7a8a82 0%, #2c3532 55%, #090d0c 72%, transparent 76%);
+  top: 4px;
+  left: 1.5px;
+  right: 1.5px;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.72);
+  transform: rotate(-28deg);
 }
-
-.hardware-screws::before {
-  background-position: top left, top right;
+[data-theme='cozy-north-pole'] .corner-screw {
+  background: radial-gradient(circle at 35% 30%, #fde68a 0%, #d4a24c 55%, #78350f 92%);
 }
-
-.hardware-screws::after {
-  background-position: bottom left, bottom right;
+.screw-tl {
+  top: 6px;
+  left: 6px;
+}
+.screw-tr {
+  top: 6px;
+  right: 6px;
+}
+.screw-bl {
+  bottom: 6px;
+  left: 6px;
+}
+.screw-br {
+  bottom: 6px;
+  right: 6px;
 }
 
 .label-plate {
@@ -88,16 +178,16 @@
 [data-crt-glare='true'] .crt-overlay-glare {
   background: linear-gradient(
     158deg,
-    rgba(255, 255, 255, 0.11) 0%,
-    rgba(255, 255, 255, 0.025) 26%,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.02) 26%,
     transparent 50%,
-    rgba(0, 0, 0, 0.18) 100%
+    rgba(0, 0, 0, 0.16) 100%
   );
   z-index: 5;
 }
 
 [data-crt-vignette='true'] .crt-overlay-vignette {
-  box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.65);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.62);
   z-index: 6;
 }
 
@@ -111,11 +201,12 @@
   color: var(--phosphor);
 }
 
-/* Nixie glass tube */
+/* Nixie / Split-Flap / Frosted Clock Tubes */
 .nixie-tube {
   position: relative;
   background: var(--nixie-glass);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--nixie-radius);
   box-shadow:
     inset 0 4px 10px rgba(0, 0, 0, 0.88),
     inset 0 -3px 8px rgba(0, 0, 0, 0.75),
@@ -140,6 +231,26 @@
     linear-gradient(125deg, rgba(255, 255, 255, 0.14) 0%, transparent 38%);
 }
 
+.nixie-socket {
+  display: var(--nixie-socket-display);
+  background: linear-gradient(180deg, #4b5563 0%, #1f2937 60%, #090d12 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 2px 2px 4px 4px;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.75);
+}
+
+.nixie-flap-seam {
+  display: var(--nixie-seam-display);
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: rgba(0, 0, 0, 0.75);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1);
+  z-index: 15;
+}
+
 .nixie-digit {
   color: var(--nixie-core);
   text-shadow:
@@ -148,14 +259,35 @@
     0 0 26px var(--nixie-glow);
 }
 
-/* TEAC cream analog meter face */
-.teac-meter-face {
-  background: var(--meter-face);
-  color: var(--meter-ink);
+/* Open-Reel Brushed Aluminum Deck Faceplate */
+.reel-deck-faceplate {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      rgba(0, 0, 0, 0.06) 1px,
+      rgba(0, 0, 0, 0.06) 3px
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.45) 100%);
   box-shadow:
-    inset 0 5px 12px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    0 2px 6px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.7);
+}
+
+/* Bakelite VU Meter housing & Round Gauge housing */
+.vu-bezel {
+  background: linear-gradient(180deg, #1f1e1c 0%, #0d0c0b 100%);
+  border: 1px solid var(--panel-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 6px 16px rgba(0, 0, 0, 0.6);
+}
+
+.gauge-housing {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--panel-border);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
 }
 
 /* Tactile console push buttons */

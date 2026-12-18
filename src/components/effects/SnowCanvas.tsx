@@ -1,6 +1,7 @@
 /**
- * Smooth DPR-scaled HTML5 Canvas falling snow effect rendered when the
- * `Silent Night Tech` theme is active.
+ * Crisp DPR-scaled HTML5 Canvas falling snow effect rendered when the
+ * `Silent Night Tech` theme is active (matching Antigravity's tiny white snow dots
+ * against a deep charcoal-obsidian night sky).
  */
 
 import { useEffect, useRef } from 'react';
@@ -16,7 +17,7 @@ interface Flake {
 }
 
 /**
- * Renders a full-bleed transparent falling snow layer with three parallax depths.
+ * Renders delicate pinpoint falling snow particles across the dark night canvas.
  */
 export function SnowCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -44,17 +45,17 @@ export function SnowCanvas() {
     resize();
     window.addEventListener('resize', resize);
 
-    const count = 95;
+    const count = 135;
     const flakes: Flake[] = Array.from({ length: count }, (_, i) => {
       const depth = (i % 3) + 1;
       return {
         x: Math.random() * width,
         y: Math.random() * height,
-        r: depth === 1 ? 1.1 : depth === 2 ? 1.9 : 2.8,
-        speedY: depth === 1 ? 14 : depth === 2 ? 24 : 36,
+        r: depth === 1 ? 0.75 : depth === 2 ? 1.25 : 1.85,
+        speedY: depth === 1 ? 11 : depth === 2 ? 19 : 28,
         driftPhase: Math.random() * Math.PI * 2,
-        driftAmp: depth * 8,
-        opacity: depth === 1 ? 0.28 : depth === 2 ? 0.48 : 0.72,
+        driftAmp: depth * 5,
+        opacity: depth === 1 ? 0.34 : depth === 2 ? 0.58 : 0.85,
       };
     });
 
@@ -68,17 +69,17 @@ export function SnowCanvas() {
 
       for (const f of flakes) {
         f.y += f.speedY * dt;
-        f.driftPhase += dt * 0.7;
+        f.driftPhase += dt * 0.55;
         const drawX = f.x + Math.sin(f.driftPhase) * f.driftAmp;
 
-        if (f.y > height + 8) {
-          f.y = -8;
+        if (f.y > height + 6) {
+          f.y = -6;
           f.x = Math.random() * width;
         }
 
         ctx.beginPath();
         ctx.arc(drawX, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(224, 242, 254, ${f.opacity})`;
+        ctx.fillStyle = `rgba(241, 245, 249, ${f.opacity})`;
         ctx.fill();
       }
 

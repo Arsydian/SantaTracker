@@ -109,8 +109,8 @@ export const THEME_META: Record<
   },
   'silent-night-tech': {
     name: 'Silent Night Tech',
-    subtitle: 'Frosted Twilight Glass & Falling Snow',
-    swatchColors: ['#131E3A', '#93C5FD', '#E0F2FE'],
+    subtitle: 'Charcoal Frost Glass, Snow Caps & Falling Snow',
+    swatchColors: ['#121316', '#f1f5f9', '#cbd5e1'],
   },
 };
 

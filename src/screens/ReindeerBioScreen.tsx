@@ -1,14 +1,16 @@
 /**
  * Screen 04: NORAD-66 Reindeer Health & Biometric Status Monitor.
- * Displays the clickable 9-reindeer formation matrix, a real-time scrolling Canvas
- * ECG & Thrust oscilloscope, analog beacon/heart-rate meters, fuel/nutrition reserves,
- * and Flight Surgeon log.
+ * Displays the clickable 9-reindeer formation matrix, a vintage teal-phosphor CRT
+ * ECG & Thrust oscilloscope (matching Image 2 with etched minor-hash graticule,
+ * deep S-wave exponential recovery, and velocity-modulated phosphor bloom),
+ * circular formation/beacon gauges, and edgewise fuel/nutrition reserve meters.
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { AnalogMeter } from '../components/hardware/AnalogMeter';
+import { CircularGauge } from '../components/hardware/CircularGauge';
 import { ConsolePanel } from '../components/hardware/ConsolePanel';
 import { CrtScreen } from '../components/hardware/CrtScreen';
+import { EdgewiseMeter } from '../components/hardware/EdgewiseMeter';
 import { JewelLamp } from '../components/hardware/JewelLamp';
 import { REINDEER_FORMATION } from '../data/reindeer';
 import type { AppSettings } from '../types/settings';
@@ -20,23 +22,35 @@ interface ReindeerBioScreenProps {
 }
 
 /**
- * Generates an idealized P-QRS-T cardiac waveform sample for a phase [0..1) in one beat.
+ * Generates an authentic P-QRS-T cardiac waveform with a deep sharp S-trough
+ * and smooth exponential recovery into a rounded T-wave (matching Image 2).
  */
 function ecgSample(beatPhase: number): number {
-  if (beatPhase > 0.1 && beatPhase < 0.18) {
-    return 0.18 * Math.sin(((beatPhase - 0.1) / 0.08) * Math.PI); // P wave
+  // Smooth rounded P wave
+  if (beatPhase >= 0.08 && beatPhase < 0.17) {
+    return 0.14 * Math.sin(((beatPhase - 0.08) / 0.09) * Math.PI);
   }
-  if (beatPhase >= 0.24 && beatPhase < 0.27) {
-    return -0.22 * ((beatPhase - 0.24) / 0.03); // Q dip
+  // Slight Q dip
+  if (beatPhase >= 0.21 && beatPhase < 0.24) {
+    return -0.1 * Math.sin(((beatPhase - 0.21) / 0.03) * Math.PI);
   }
-  if (beatPhase >= 0.27 && beatPhase < 0.31) {
-    return 1.0 - Math.abs(beatPhase - 0.29) * 55; // R spike
+  // Tall sharp R spike
+  if (beatPhase >= 0.24 && beatPhase < 0.265) {
+    return ((beatPhase - 0.24) / 0.025) * 1.05;
   }
-  if (beatPhase >= 0.31 && beatPhase < 0.35) {
-    return -0.32 * (1 - (beatPhase - 0.31) / 0.04); // S dip
+  if (beatPhase >= 0.265 && beatPhase < 0.295) {
+    // Rapid plunge from R peak (+1.05) down to deep S trough (-0.64)
+    const t = (beatPhase - 0.265) / 0.03;
+    return 1.05 - t * 1.69;
   }
-  if (beatPhase >= 0.45 && beatPhase < 0.6) {
-    return 0.26 * Math.sin(((beatPhase - 0.45) / 0.15) * Math.PI); // T wave
+  // Deep S-wave exponential ST recovery back toward baseline
+  if (beatPhase >= 0.295 && beatPhase < 0.44) {
+    const t = (beatPhase - 0.295) / 0.145;
+    return -0.64 * Math.exp(-t * 4.4);
+  }
+  // Rounded T wave
+  if (beatPhase >= 0.44 && beatPhase < 0.6) {
+    return 0.26 * Math.sin(((beatPhase - 0.44) / 0.16) * Math.PI);
   }
   return 0;
 }
@@ -75,19 +89,21 @@ export function ReindeerBioScreen({ mission, settings }: ReindeerBioScreenProps)
     const baseHr = isAirborne ? r.flightHrBpm : r.restHrBpm;
     const hrDelta = Math.round(Math.sin(tick * 0.7 + i) * 3);
     const hr = baseHr + hrDelta;
-    const thrust = isAirborne ? Math.min(100, r.baseThrustPct + (tick % 3 === i % 3 ? 1 : 0)) : 12;
-    const stamina = isAirborne ? Math.max(76, Math.round(99 - mission.routeProgress * 18 - (i % 3))) : 100;
+    const thrust = isAirborne ? Math.min(100, r.baseThrustPct + (tick % 3 === i % 3 ? 1 : 0)) : 14;
+    const stamina = isAirborne
+      ? Math.max(76, Math.round(99 - mission.routeProgress * 18 - (i % 3)))
+      : 100;
     return { ...r, hr, thrust, stamina };
   });
 
   const focusedStats = liveStats.find((r) => r.id === focused.id) ?? liveStats[0];
   const avgHr = Math.round(liveStats.reduce((sum, r) => sum + r.hr, 0) / liveStats.length);
-  const rudolphLumens = isAirborne ? 94500 : 12400;
+  const rudolphLumens = isAirborne ? 94.5 : 12.4;
 
   const ecgRef = useRef({ hr: focusedStats.hr, thrust: focusedStats.thrust, airborne: isAirborne });
   ecgRef.current = { hr: focusedStats.hr, thrust: focusedStats.thrust, airborne: isAirborne };
 
-  // Live scrolling Canvas ECG + Thrust Trace oscilloscope.
+  // Live scrolling Canvas vintage CRT ECG + Thrust Trace oscilloscope.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -111,65 +127,130 @@ export function ReindeerBioScreen({ mission, settings }: ReindeerBioScreenProps)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const styles = getComputedStyle(document.documentElement);
-      const bg = styles.getPropertyValue('--crt-bg').trim() || '#0c1714';
-      const phosphor = styles.getPropertyValue('--phosphor').trim() || '#4ade80';
+      const bgCenter = styles.getPropertyValue('--ecg-bg-center').trim() || '#1f6e57';
+      const bgEdge = styles.getPropertyValue('--ecg-bg-edge').trim() || '#08241c';
+      const gridColor = styles.getPropertyValue('--ecg-grid').trim() || 'rgba(4, 18, 13, 0.65)';
+      const coreColor = styles.getPropertyValue('--ecg-core').trim() || '#f8fffc';
+      const glowColor = styles.getPropertyValue('--ecg-glow').trim() || '#22f59e';
       const accent = styles.getPropertyValue('--accent').trim() || '#f59e0b';
-      const grid = styles.getPropertyValue('--radar-grid').trim() || 'rgba(74,222,128,0.2)';
 
-      ctx.fillStyle = bg;
+      // Rich glowing CRT radial phosphor background (Image 2).
+      const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.05, w * 0.5, h * 0.5, w * 0.68);
+      bgGrad.addColorStop(0, bgCenter);
+      bgGrad.addColorStop(1, bgEdge);
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Oscilloscope graticule.
-      ctx.strokeStyle = grid;
-      ctx.lineWidth = 0.8;
-      for (let gx = 0; gx < w; gx += 32) {
+      // Etched internal oscilloscope graticule (10 cols x 6 rows centered).
+      const cols = 10;
+      const rows = 6;
+      const stepX = w / cols;
+      const stepY = h / rows;
+
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 0.9;
+      for (let i = 1; i < cols; i++) {
+        const gx = i * stepX;
         ctx.beginPath();
         ctx.moveTo(gx, 0);
         ctx.lineTo(gx, h);
         ctx.stroke();
       }
-      for (let gy = 0; gy < h; gy += 28) {
+      for (let j = 1; j < rows; j++) {
+        const gy = j * stepY;
         ctx.beginPath();
         ctx.moveTo(0, gy);
         ctx.lineTo(w, gy);
         ctx.stroke();
       }
 
+      // Fine minor hash subdivisions along center X and center Y axes (matching Image 2).
+      const midX = w / 2;
+      const midY = h / 2;
+      ctx.lineWidth = 0.85;
+      const subX = stepX / 5;
+      for (let x = 0; x <= w; x += subX) {
+        ctx.beginPath();
+        ctx.moveTo(x, midY - 3);
+        ctx.lineTo(x, midY + 3);
+        ctx.stroke();
+      }
+      const subY = stepY / 5;
+      for (let y = 0; y <= h; y += subY) {
+        ctx.beginPath();
+        ctx.moveTo(midX - 3, y);
+        ctx.lineTo(midX + 3, y);
+        ctx.stroke();
+      }
+
       const { hr, thrust, airborne } = ecgRef.current;
       const beatsPerSec = hr / 60;
-      const secSpan = 3.2;
+      const secSpan = 2.6;
       const tNow = nowMs / 1000;
 
-      // Primary ECG trace.
-      const ecgMid = h * 0.44;
-      const ecgAmp = h * 0.28;
-      ctx.strokeStyle = phosphor;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
+      const ecgMid = h * 0.48;
+      const ecgAmp = h * 0.34;
+      const pts: Array<{ x: number; y: number }> = [];
+
       for (let x = 0; x <= w; x += 2) {
         const sampleTime = tNow - ((w - x) / w) * secSpan;
         const beatPhase = ((sampleTime * beatsPerSec) % 1 + 1) % 1;
         const y = ecgMid - ecgSample(beatPhase) * ecgAmp;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        pts.push({ x, y });
+      }
+
+      // Pass 1: Lush outer phosphor bloom.
+      ctx.save();
+      ctx.strokeStyle = glowColor;
+      ctx.lineWidth = 7;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.24;
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
+        else ctx.lineTo(pts[i].x, pts[i].y);
       }
       ctx.stroke();
 
-      // Secondary aerodynamic thrust trace.
-      const thrustBase = h * 0.82;
-      const thrustAmp = airborne ? 10 : 3;
+      // Pass 2: Medium mint glow.
+      ctx.lineWidth = 3.4;
+      ctx.globalAlpha = 0.62;
+      ctx.stroke();
+
+      // Pass 3: Velocity-modulated white-hot phosphor core (thinner/dimmer on rapid R/S strokes).
+      ctx.lineCap = 'round';
+      for (let i = 1; i < pts.length; i++) {
+        const p0 = pts[i - 1];
+        const p1 = pts[i];
+        const slope = Math.abs(p1.y - p0.y);
+        const fastSweep = slope > 5;
+        ctx.strokeStyle = fastSweep ? glowColor : coreColor;
+        ctx.lineWidth = fastSweep ? 1.15 : 2.1;
+        ctx.globalAlpha = fastSweep ? 0.72 : 0.96;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Subtle secondary thrust harmonic trace along bottom channel.
+      const thrustBase = h * 0.89;
+      const thrustAmp = airborne ? 6 : 2;
       ctx.strokeStyle = accent;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.25;
+      ctx.globalAlpha = 0.75;
       ctx.beginPath();
       for (let x = 0; x <= w; x += 3) {
         const sampleTime = tNow - ((w - x) / w) * secSpan;
-        const wave =
-          Math.sin(sampleTime * 6.5) * 0.6 + Math.sin(sampleTime * 13.2) * 0.4;
-        const y = thrustBase - (thrust / 100) * 14 - wave * thrustAmp;
+        const wave = Math.sin(sampleTime * 6.5) * 0.6 + Math.sin(sampleTime * 13.2) * 0.4;
+        const y = thrustBase - (thrust / 100) * 10 - wave * thrustAmp;
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
+      ctx.globalAlpha = 1;
 
       animId = window.requestAnimationFrame(draw);
     };
@@ -182,11 +263,14 @@ export function ReindeerBioScreen({ mission, settings }: ReindeerBioScreenProps)
     { label: 'CARROT RESERVES', pct: isAirborne ? Math.round(96 - mission.routeProgress * 45) : 100 },
     { label: 'MAGIC OATS FUEL', pct: isAirborne ? Math.round(98 - mission.routeProgress * 38) : 100 },
     { label: 'HOT COCOA THERMOS', pct: isAirborne ? Math.round(92 - mission.routeProgress * 32) : 100 },
-    { label: 'STARDUST LIFT RESERVE', pct: isAirborne ? Math.round(99 - mission.routeProgress * 22) : 100 },
+    {
+      label: 'STARDUST LIFT RESERVE',
+      pct: isAirborne ? Math.round(99 - mission.routeProgress * 22) : 100,
+    },
   ];
 
   return (
-    <div className="animate-screen-in flex-1 min-h-0 grid grid-cols-12 grid-rows-12 gap-3 p-3">
+    <div className="theme-screen-grid animate-screen-in flex-1 min-h-0 grid grid-cols-12 grid-rows-12 gap-3 p-3">
       {/* Left (Cols 1-6, Rows 1-12): 9-Reindeer Formation Matrix */}
       <ConsolePanel
         title="9-REINDEER FORMATION BIOMETRIC MATRIX"
@@ -207,9 +291,7 @@ export function ReindeerBioScreen({ mission, settings }: ReindeerBioScreenProps)
                 type="button"
                 onClick={() => setFocusedId(r.id)}
                 className={`tactile-btn rounded-md p-2.5 flex flex-col justify-between text-left cursor-pointer ${
-                  active
-                    ? 'bg-[var(--accent-soft)] border-[var(--accent)]'
-                    : 'bg-black/35'
+                  active ? 'bg-[var(--accent-soft)] border-[var(--accent)]' : 'bg-black/35'
                 }`}
               >
                 <div className="flex items-start justify-between gap-1">
@@ -261,7 +343,7 @@ export function ReindeerBioScreen({ mission, settings }: ReindeerBioScreenProps)
         </div>
       </ConsolePanel>
 
-      {/* Top Right (Cols 7-12, Rows 1-6): Live ECG & Thrust Oscilloscope */}
+      {/* Top Right (Cols 7-12, Rows 1-6): Vintage Phosphor CRT ECG & Thrust Oscilloscope */}
       <ConsolePanel
         title={`BIOMETRIC ECG & THRUST TRACE • ${focusedStats.name}`}
         subtitle={`${focusedStats.position} • ${isAirborne ? 'FLIGHT CADENCE' : 'RESTING CADENCE'}`}
@@ -287,26 +369,29 @@ export function ReindeerBioScreen({ mission, settings }: ReindeerBioScreenProps)
         lampPulse={isAirborne}
         className="col-span-12 lg:col-span-3 row-span-6"
       >
-        <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
-          <AnalogMeter
-            label="FORMATION AVG HR"
+        <div className="flex-1 min-h-0 grid grid-cols-2 items-center justify-items-center gap-2.5">
+          <CircularGauge
+            label="FORMATION HR"
             value={avgHr}
             min={40}
-            max={175}
+            max={180}
             unit="BPM"
             readout={`${avgHr} BPM`}
             redZoneStart={0.82}
-            compact
+            majorTicks={7}
+            className="w-full max-w-[175px] aspect-square"
           />
-          <AnalogMeter
-            label="RUDOLPH BEACON"
-            value={rudolphLumens / 1000}
+          <CircularGauge
+            label="NOSE BEACON"
+            value={rudolphLumens}
             min={0}
             max={100}
             unit="kLM"
-            readout={`${(rudolphLumens / 1000).toFixed(1)} kLM`}
+            readout={`${rudolphLumens.toFixed(1)} kLM`}
             redZoneStart={0.88}
-            compact
+            majorTicks={5}
+            needleColor="#ef4444"
+            className="w-full max-w-[175px] aspect-square"
           />
         </div>
       </ConsolePanel>
@@ -321,21 +406,13 @@ export function ReindeerBioScreen({ mission, settings }: ReindeerBioScreenProps)
         <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
           <div className="space-y-2">
             {reserves.map((res) => (
-              <div key={res.label}>
-                <div className="flex justify-between font-mono-tech text-[10px] mb-0.5">
-                  <span className="text-[var(--text-muted)]">{res.label}</span>
-                  <span className="phosphor-text font-semibold">{res.pct}%</span>
-                </div>
-                <div className="h-2 rounded bg-black/55 border border-white/10 overflow-hidden">
-                  <div
-                    className="h-full transition-all duration-500"
-                    style={{
-                      width: `${res.pct}%`,
-                      background: 'linear-gradient(90deg, var(--phosphor), var(--accent))',
-                    }}
-                  />
-                </div>
-              </div>
+              <EdgewiseMeter
+                key={res.label}
+                label={res.label}
+                value={res.pct}
+                readout={`${res.pct}%`}
+                tone={res.pct < 40 ? 'alert' : 'phosphor'}
+              />
             ))}
           </div>
 

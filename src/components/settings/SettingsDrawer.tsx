@@ -171,28 +171,28 @@ export function SettingsDrawer({
       {/* Slide-over drawer */}
       <aside
         aria-label="Station Calibration Settings"
-        className="animate-drawer-in relative z-10 w-full max-w-md h-full border-l border-[var(--border-strong)] shadow-2xl flex flex-col"
+        className="animate-drawer-in relative z-10 w-[min(27rem,95vw)] h-full border-l border-[var(--border-strong)] shadow-2xl flex flex-col overflow-hidden"
         style={{ background: 'var(--drawer-bg)', backdropFilter: 'blur(20px)' }}
       >
         <header className="px-4 py-3 border-b border-[var(--panel-border)] flex items-center justify-between gap-3 shrink-0">
-          <div>
-            <h2 className="font-display text-sm font-extrabold tracking-[0.16em] uppercase text-[var(--text-primary)]">
+          <div className="min-w-0">
+            <h2 className="font-display text-sm font-extrabold tracking-[0.14em] uppercase text-[var(--text-primary)] truncate">
               CALIBRATION &amp; PATCH PANEL
             </h2>
-            <p className="font-mono-tech text-[10px] text-[var(--text-muted)] uppercase">
+            <p className="font-mono-tech text-[10px] text-[var(--text-muted)] uppercase truncate">
               SAVED AUTOMATICALLY TO THIS BROWSER
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="tactile-btn px-2.5 py-1 rounded bg-black/40 font-display text-[11px] font-bold tracking-wider uppercase text-[var(--text-primary)] cursor-pointer"
+            className="tactile-btn px-2.5 py-1 rounded bg-black/40 font-display text-[11px] font-bold tracking-wider uppercase text-[var(--text-primary)] shrink-0 cursor-pointer"
           >
             CLOSE
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto drawer-scroll p-4 space-y-5">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden drawer-scroll p-4 pr-5 space-y-5">
           {/* 1. Home Sector Location */}
           <section className="space-y-2.5">
             <div className="flex items-center justify-between">
@@ -229,7 +229,7 @@ export function SettingsDrawer({
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <div>
+              <div className="min-w-0">
                 <label className="block font-mono-tech text-[10px] uppercase text-[var(--text-muted)] mb-1">
                   LATITUDE (-90 TO 90)
                 </label>
@@ -246,10 +246,10 @@ export function SettingsDrawer({
                       commitLocation(nLat, parsedLon, labelInput);
                     }
                   }}
-                  className="w-full px-2.5 py-1.5 rounded bg-black/45 border border-[var(--panel-border)] font-mono-tech text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
+                  className="w-full min-w-0 px-2.5 py-1.5 rounded bg-black/45 border border-[var(--panel-border)] font-mono-tech text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block font-mono-tech text-[10px] uppercase text-[var(--text-muted)] mb-1">
                   LONGITUDE (-180 TO 180)
                 </label>
@@ -266,7 +266,7 @@ export function SettingsDrawer({
                       commitLocation(parsedLat, nLon, labelInput);
                     }
                   }}
-                  className="w-full px-2.5 py-1.5 rounded bg-black/45 border border-[var(--panel-border)] font-mono-tech text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
+                  className="w-full min-w-0 px-2.5 py-1.5 rounded bg-black/45 border border-[var(--panel-border)] font-mono-tech text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
             </div>
