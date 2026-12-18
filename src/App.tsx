@@ -10,6 +10,7 @@ import { ProximityBanner } from './components/effects/ProximityBanner';
 import { SettingsDrawer } from './components/settings/SettingsDrawer';
 import { NoradConsole } from './consoles/NoradConsole';
 import { NorthPoleConsole } from './consoles/NorthPoleConsole';
+import { TechTelemetryConsole } from './consoles/TechTelemetryConsole';
 import { useFlights } from './hooks/useFlights';
 import { useLiveClock } from './hooks/useLiveClock';
 import { useSettings } from './hooks/useSettings';
@@ -107,7 +108,11 @@ export function App() {
       data-crt-glare={String(settings.crtGlare)}
       data-crt-vignette={String(settings.crtVignette)}
       className={`h-screen w-screen overflow-hidden flex items-center justify-center relative ${
-        settings.theme === 'cozy-north-pole' ? 'bg-[#1a0f08]' : 'bg-[#1b221e]'
+        settings.theme === 'cozy-north-pole'
+          ? 'bg-[#1a0f08]'
+          : settings.theme === 'modern-mission'
+            ? 'bg-[#050912]'
+            : 'bg-[#1b221e]'
       } ${wall.chromeHidden ? 'cursor-none' : ''}`}
     >
       {/* Persistent hidden YouTube IFrame container mounted outside console scaling */}
@@ -141,6 +146,24 @@ export function App() {
       >
         {settings.theme === 'cozy-north-pole' ? (
           <NorthPoleConsole
+            now={now}
+            mission={mission}
+            settings={settings}
+            onUpdateSettings={updateSettings}
+            aircraft={flights.aircraft}
+            flightStatus={flights.status}
+            flightSource={flights.source}
+            flightError={flights.error}
+            weather={weather.weather}
+            weatherStatus={weather.status}
+            player={player}
+            inboundAlert={proximityAlertActive}
+            isFullscreen={wall.isFullscreen}
+            onToggleFullscreen={wall.toggleFullscreen}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        ) : settings.theme === 'modern-mission' ? (
+          <TechTelemetryConsole
             now={now}
             mission={mission}
             settings={settings}

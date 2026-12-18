@@ -1,6 +1,6 @@
 # NORAD-66 • Santa & Airspace Telemetry Console
 
-![Version](https://img.shields.io/badge/version-1.1.0-4ade80?style=flat-square&labelColor=101418)
+![Version](https://img.shields.io/badge/version-1.2.0-4ade80?style=flat-square&labelColor=101418)
 ![Platform](https://img.shields.io/badge/deploy-Cloudflare%20Workers-f59e0b?style=flat-square&labelColor=101418)
 
 An animated, single-page (`1920×1080` `contain`-scaled) desktop and wall-monitor Santa Tracker modeled after a photorealistic 1960s NORAD/NASA Station 04 seafoam-steel instrumentation console, powered by live ADS-B aircraft tracking, real-time Open-Meteo weather, and Cloudflare Workers.

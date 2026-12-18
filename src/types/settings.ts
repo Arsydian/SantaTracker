@@ -58,10 +58,9 @@ export const THEME_META: Record<ThemeId, ThemeMetaEntry> = {
     swatchColors: ['#98a8a0', '#4ade80', '#ff8c1a'],
   },
   'modern-mission': {
-    name: 'Modern Mission Control',
-    subtitle: 'Pitch-Black Aerospace Telemetry & Cyan Flight Deck',
-    swatchColors: ['#000000', '#1EC8F4', '#FF8C24'],
-    comingSoon: true,
+    name: 'Tech Telemetry',
+    subtitle: 'Midnight Glass, Gemini Glowing Borders & Live Vector Telemetry',
+    swatchColors: ['#060a14', '#38bdf8', '#a855f7'],
   },
   'cozy-north-pole': {
     name: 'Cozy North Pole',

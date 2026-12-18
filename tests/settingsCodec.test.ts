@@ -73,12 +73,14 @@ describe('settingsCodec', () => {
     expect(clean.theme).toBe('norad-66');
   });
 
-  it('allows cozy-north-pole theme to round-trip cleanly', () => {
-    const shareUrl = encodeSettingsToUrl(
-      { ...DEFAULT_SETTINGS, theme: 'cozy-north-pole' },
-      'https://santa.example.com/',
-    );
-    const decoded = decodeSettingsFromSearch(new URL(shareUrl).search);
-    expect(decoded.settings?.theme).toBe('cozy-north-pole');
+  it('allows cozy-north-pole and modern-mission themes to round-trip cleanly', () => {
+    for (const theme of ['cozy-north-pole', 'modern-mission'] as const) {
+      const shareUrl = encodeSettingsToUrl(
+        { ...DEFAULT_SETTINGS, theme },
+        'https://santa.example.com/',
+      );
+      const decoded = decodeSettingsFromSearch(new URL(shareUrl).search);
+      expect(decoded.settings?.theme).toBe(theme);
+    }
   });
 });

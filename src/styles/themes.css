@@ -88,76 +88,75 @@
   --drawer-bg: rgba(16, 21, 26, 0.97);
 }
 
-/* SpaceX UI Reference: Pure Pitch-Black #000000, Hairline Borders, Cyan | Bar, Orange Launch Clock */
+/* Tech Telemetry Theme: Midnight Glass with Gemini Spectrum Glowing Borders */
 [data-theme='modern-mission'] {
-  --bg-base: #000000;
+  --bg-base: #050912;
   --chassis-bg:
-    radial-gradient(ellipse at 50% 0%, rgba(30, 200, 244, 0.04) 0%, transparent 50%),
-    linear-gradient(180deg, #000000 0%, #020305 100%);
+    radial-gradient(ellipse at 20% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 48%),
+    radial-gradient(ellipse at 85% 15%, rgba(168, 85, 247, 0.12) 0%, transparent 45%),
+    linear-gradient(180deg, #060b16 0%, #04070e 100%);
 
-  --panel-bg: #040608;
-  --panel-backdrop: none;
-  --panel-radius: 12px;
-  --panel-border: rgba(255, 255, 255, 0.14);
-  --border-strong: rgba(30, 200, 244, 0.55);
-  --panel-shadow: 0 0 0 1px rgba(255, 255, 255, 0.02);
+  --panel-bg: rgba(11, 18, 34, 0.88);
+  --panel-backdrop: blur(18px);
+  --panel-radius: 14px;
+  --panel-border: rgba(56, 189, 248, 0.24);
+  --border-strong: rgba(168, 85, 247, 0.45);
+  --panel-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
 
-  --crt-bg: #020305;
-  --crt-scanline-rgb: 30, 200, 244;
-  --phosphor: #1ec8f4;
-  --phosphor-dim: rgba(30, 200, 244, 0.55);
-  --phosphor-glow: rgba(30, 200, 244, 0.25);
+  --crt-bg: #050b16;
+  --crt-scanline-rgb: 56, 189, 248;
+  --phosphor: #34d399;
+  --phosphor-dim: rgba(52, 211, 153, 0.58);
+  --phosphor-glow: rgba(56, 189, 248, 0.35);
 
-  --accent: #1ec8f4;
-  --accent-soft: rgba(30, 200, 244, 0.15);
-  --alert: #fb7185;
-  --info: #1ec8f4;
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.18);
+  --alert: #f87171;
+  --info: #38bdf8;
 
-  /* Flat SpaceX launch countdown typography (no tube boxes) */
-  --nixie-glow: rgba(255, 140, 36, 0.28);
-  --nixie-core: #ff8c24;
+  /* Flat modern launch typography */
+  --nixie-glow: rgba(56, 189, 248, 0.32);
+  --nixie-core: #7dd3fc;
   --nixie-glass: transparent;
   --nixie-border: transparent;
   --nixie-radius: 0px;
   --nixie-seam-display: none;
 
-  /* Digital cockpit meters */
-  --vu-housing: #040608;
-  --vu-glow-center: #080c12;
-  --vu-glow-mid: #040608;
-  --vu-glow-edge: #020305;
+  --vu-housing: #070d19;
+  --vu-glow-center: #0f172a;
+  --vu-glow-mid: #09101f;
+  --vu-glow-edge: #050912;
   --vu-ink: #e2e8f0;
-  --vu-needle: #1ec8f4;
+  --vu-needle: #38bdf8;
 
-  --gauge-flange: #040608;
-  --gauge-bezel: #0a0f18;
-  --gauge-face-center: #060a10;
-  --gauge-face-edge: #020305;
+  --gauge-flange: #0b1222;
+  --gauge-bezel: #172540;
+  --gauge-face-center: #0c1425;
+  --gauge-face-edge: #050912;
   --gauge-ink: #e2e8f0;
-  --gauge-needle: #1ec8f4;
+  --gauge-needle: #38bdf8;
 
-  /* SpaceX Black & Electric Cyan ECG */
-  --ecg-bg-center: #04070b;
-  --ecg-bg-edge: #010204;
-  --ecg-grid: rgba(255, 255, 255, 0.06);
-  --ecg-core: #ffffff;
-  --ecg-glow: #1ec8f4;
+  --ecg-bg-center: #081326;
+  --ecg-bg-edge: #030812;
+  --ecg-grid: rgba(56, 189, 248, 0.08);
+  --ecg-core: #e0f2fe;
+  --ecg-glow: #38bdf8;
 
-  /* SpaceX Black & Slate Mercator Map */
-  --map-ocean: #000000;
-  --map-land: #11161d;
-  --map-border: #2a3444;
-  --map-coast: #3f4d63;
-  --map-graticule: rgba(255, 255, 255, 0.05);
-  --map-night: rgba(0, 0, 0, 0.55);
+  --map-ocean: #071122;
+  --map-land: #173054;
+  --map-border: rgba(56, 189, 248, 0.3);
+  --map-coast: rgba(125, 211, 252, 0.62);
+  --map-graticule: rgba(56, 189, 248, 0.08);
+  --map-night: rgba(2, 6, 18, 0.56);
 
-  --text-primary: #f8fafc;
-  --text-muted: #7c8b9e;
-  --label-plate-bg: rgba(255, 255, 255, 0.05);
-  --label-plate-text: #1ec8f4;
+  --text-primary: #f1f5f9;
+  --text-muted: #94a3b8;
+  --label-plate-bg: rgba(56, 189, 248, 0.1);
+  --label-plate-text: #7dd3fc;
 
-  --radar-bg: #020305;
-  --radar-grid: rgba(30, 200, 244, 0.18);
+  --radar-bg: #050b16;
+  --radar-grid: rgba(56, 189, 248, 0.2);
+  --drawer-bg: rgba(9, 15, 28, 0.96);
   --radar-sweep: 30, 200, 244;
   --radar-sleigh: #ff8c24;
 
