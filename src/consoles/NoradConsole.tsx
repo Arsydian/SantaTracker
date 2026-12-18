@@ -16,6 +16,11 @@ import { WaveformOverlay } from '../components/norad/WaveformOverlay';
 import type { FeedStatus } from '../hooks/useFlights';
 import type { UseYouTubePlayerReturn } from '../hooks/useYouTubePlayer';
 import type { ClientFlightSource } from '../lib/flights';
+import {
+  formatTownOnly,
+  isLegacyPlaceholderLabel,
+  resolveTownName,
+} from '../lib/geocode';
 import { evaluateSleighConditions, formatTemperature } from '../lib/weather';
 import type {
   AppSettings,
@@ -273,6 +278,18 @@ export function NoradConsole({
   const [tapeCounter, setTapeCounter] = useState(0);
   const [vuLevel, setVuLevel] = useState(0);
 
+  // Auto-resolve legacy saved placeholders (e.g. "WASHINGTON SECTOR", "LOCAL GPS SECTOR") to the real town.
+  useEffect(() => {
+    if (!isLegacyPlaceholderLabel(settings.locationLabel)) return;
+    const controller = new AbortController();
+    void resolveTownName(settings.lat, settings.lon, controller.signal).then((town) => {
+      if (!controller.signal.aborted && town) {
+        onUpdateSettings({ locationLabel: town });
+      }
+    });
+    return () => controller.abort();
+  }, [settings.lat, settings.lon, settings.locationLabel, onUpdateSettings]);
+
   // Increment mechanical footage counter smoothly during YouTube playback.
   useEffect(() => {
     if (!player.isPlaying) return;
@@ -378,7 +395,7 @@ export function NoradConsole({
                 : { value: 'COUNTDOWN', tone: 'amber' };
 
   const sectorFlap: { value: string; tone: SplitFlapTone } = {
-    value: settings.locationLabel.toUpperCase(),
+    value: formatTownOnly(settings.locationLabel),
     tone: 'white',
   };
 
@@ -1103,7 +1120,19 @@ export function NoradConsole({
             backgroundColor: 'rgba(239, 68, 68, 0.52)',
             boxShadow: 'inset 0 0 12px rgba(254, 202, 202, 0.48), 0 0 10px rgba(239, 68, 68, 0.6)',
           };
+        } else if (tile.tone === 'settings') {
+          overlayStyle = {
+            backgroundColor: 'rgba(220, 38, 38, 0.62)',
+            boxShadow: 'inset 0 0 14px rgba(254, 202, 202, 0.5), 0 0 14px rgba(239, 68, 68, 0.8)',
+          };
         }
+
+        const animClass =
+          tile.tone === 'settings'
+            ? 'animate-annunciator-red-pulse'
+            : tile.blink
+              ? 'animate-annunciator-blink'
+              : '';
 
         return (
           <Tag
@@ -1122,12 +1151,12 @@ export function NoradConsole({
             }}
             className={`flex flex-col items-center justify-center px-1 text-center ${
               clickable ? 'cursor-pointer hover:brightness-105 active:translate-y-[1px]' : ''
-            } ${tile.blink ? 'animate-annunciator-blink' : ''}`}
+            } ${animClass}`}
           >
             <span
               className="font-display text-[11px] font-extrabold tracking-[0.04em] uppercase leading-[1.08]"
               style={{
-                color: '#0e110d',
+                color: tile.tone === 'settings' ? '#160303' : '#0e110d',
                 mixBlendMode: 'multiply',
               }}
             >
@@ -1136,7 +1165,7 @@ export function NoradConsole({
             <span
               className="font-display text-[11px] font-extrabold tracking-[0.04em] uppercase leading-[1.08]"
               style={{
-                color: '#0e110d',
+                color: tile.tone === 'settings' ? '#160303' : '#0e110d',
                 mixBlendMode: 'multiply',
               }}
             >

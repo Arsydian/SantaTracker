@@ -58,6 +58,13 @@ export interface WeatherApiResponse {
   error?: string;
 }
 
+export interface GeocodeApiResponse {
+  ok: boolean;
+  town: string | null;
+  source: 'bigdatacloud' | 'nominatim' | 'unavailable';
+  error?: string;
+}
+
 export interface HealthApiResponse {
   ok: boolean;
   service: string;

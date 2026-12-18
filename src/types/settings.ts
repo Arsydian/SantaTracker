@@ -80,7 +80,7 @@ export const THEME_META: Record<ThemeId, ThemeMetaEntry> = {
 export const DEFAULT_SETTINGS: AppSettings = {
   lat: 38.8977,
   lon: -77.0365,
-  locationLabel: 'WASHINGTON SECTOR',
+  locationLabel: 'WASHINGTON',
   radarRangeNm: 50,
   radarGain: 1,
   radarSweepRate: 'med',

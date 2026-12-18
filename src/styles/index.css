@@ -139,6 +139,26 @@
   animation: annunciator-blink 1.2s ease-in-out infinite;
 }
 
+@keyframes annunciator-red-pulse {
+  0%,
+  100% {
+    background-color: rgba(239, 68, 68, 0.72);
+    box-shadow:
+      inset 0 0 16px rgba(254, 202, 202, 0.55),
+      0 0 18px rgba(239, 68, 68, 0.9);
+  }
+  50% {
+    background-color: rgba(153, 27, 27, 0.52);
+    box-shadow:
+      inset 0 0 10px rgba(127, 29, 29, 0.45),
+      0 0 4px rgba(220, 38, 38, 0.35);
+  }
+}
+
+.animate-annunciator-red-pulse {
+  animation: annunciator-red-pulse 1.15s ease-in-out infinite;
+}
+
 @keyframes split-flap-drop {
   0% {
     transform: perspective(260px) rotateX(-85deg);
@@ -277,6 +297,7 @@
   .xmas-bulb-odd,
   .sleigh-flyby-actor,
   .animate-annunciator-blink,
+  .animate-annunciator-red-pulse,
   .animate-split-flap {
     animation: none;
   }

@@ -6,8 +6,9 @@
  * and Shareable URL export.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isValidLatLon } from '../../lib/geo';
+import { resolveTownName } from '../../lib/geocode';
 import { extractPlaylistId } from '../../lib/youtube';
 import {
   THEME_META,
@@ -49,6 +50,7 @@ export function SettingsDrawer({
   const [playlistInput, setPlaylistInput] = useState(settings.youtubePlaylist);
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const lastResolvedCoordsRef = useRef<string>(`${settings.lat.toFixed(2)},${settings.lon.toFixed(2)}`);
 
   // Sync local form buffers whenever drawer opens or settings reset.
   useEffect(() => {
@@ -59,8 +61,43 @@ export function SettingsDrawer({
       setPlaylistInput(settings.youtubePlaylist);
       setGeoStatus(null);
       setCopiedUrl(false);
+      lastResolvedCoordsRef.current = `${settings.lat.toFixed(2)},${settings.lon.toFixed(2)}`;
     }
   }, [open, settings.lat, settings.lon, settings.locationLabel, settings.youtubePlaylist]);
+
+  // Debounced reverse-geocode when the user manually edits latitude/longitude.
+  useEffect(() => {
+    if (!open) return;
+    const pLat = Number(latInput);
+    const pLon = Number(lonInput);
+    if (latInput.trim() === '' || lonInput.trim() === '' || !isValidLatLon(pLat, pLon)) {
+      return;
+    }
+    const coordKey = `${pLat.toFixed(2)},${pLon.toFixed(2)}`;
+    if (coordKey === lastResolvedCoordsRef.current) return;
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void resolveTownName(pLat, pLon, controller.signal).then((town) => {
+        if (controller.signal.aborted) return;
+        lastResolvedCoordsRef.current = coordKey;
+        if (town) {
+          setLabelInput(town);
+          onUpdate({
+            lat: Number(pLat.toFixed(4)),
+            lon: Number(pLon.toFixed(4)),
+            locationLabel: town,
+          });
+          setGeoStatus(`Town resolved: ${town}`);
+        }
+      });
+    }, 500);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, latInput, lonInput, onUpdate]);
 
   // Close drawer on Escape key.
   useEffect(() => {
@@ -101,11 +138,16 @@ export function SettingsDrawer({
       (pos) => {
         const nextLat = Number(pos.coords.latitude.toFixed(4));
         const nextLon = Number(pos.coords.longitude.toFixed(4));
+        lastResolvedCoordsRef.current = `${nextLat.toFixed(2)},${nextLon.toFixed(2)}`;
         setLatInput(String(nextLat));
         setLonInput(String(nextLon));
-        setLabelInput('LOCAL GPS SECTOR');
-        commitLocation(nextLat, nextLon, 'LOCAL GPS SECTOR');
-        setGeoStatus(`Locked (${nextLat}, ${nextLon})`);
+        setGeoStatus(`Locked (${nextLat}, ${nextLon}) — resolving town...`);
+        void resolveTownName(nextLat, nextLon).then((town) => {
+          const finalTown = town ?? 'LOCAL';
+          setLabelInput(finalTown);
+          commitLocation(nextLat, nextLon, finalTown);
+          setGeoStatus(`Locked (${finalTown} • ${nextLat}, ${nextLon})`);
+        });
       },
       (err) => {
         setGeoStatus(`Location error: ${err.message}`);
@@ -192,7 +234,7 @@ export function SettingsDrawer({
 
             <div>
               <label className="block font-mono-tech text-[10px] uppercase text-[var(--text-muted)] mb-1">
-                SECTOR CALLSIGN / LABEL
+                TOWN / CITY NAME
               </label>
               <input
                 type="text"
@@ -204,7 +246,7 @@ export function SettingsDrawer({
                   }
                 }}
                 maxLength={32}
-                placeholder="HOME SECTOR"
+                placeholder="WASHINGTON"
                 className="w-full px-2.5 py-1.5 rounded bg-black/45 border border-[var(--panel-border)] font-mono-tech text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
               />
             </div>

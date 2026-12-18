@@ -5,10 +5,11 @@
  */
 
 import { handleFlightsRequest } from './routes/flights';
+import { handleGeocodeRequest } from './routes/geocode';
 import { handleWeatherRequest } from './routes/weather';
 import { type HealthApiResponse, jsonResponse, logEvent } from './types';
 
-const SERVICE_VERSION = '1.0.2';
+const SERVICE_VERSION = '1.0.3';
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -36,6 +37,10 @@ export default {
 
         if (url.pathname === '/api/weather') {
           return await handleWeatherRequest(request, ctx);
+        }
+
+        if (url.pathname === '/api/geocode') {
+          return await handleGeocodeRequest(request, ctx);
         }
 
         return jsonResponse({ ok: false, error: 'API route not found' }, 404);
