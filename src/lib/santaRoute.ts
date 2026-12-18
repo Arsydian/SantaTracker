@@ -1,15 +1,14 @@
 /**
  * Curated 28-hour Christmas Eve global flight route for SLEIGH-01, synchronized
- * from the International Date Line westward through every time zone, plus
- * dynamic insertion of the user's configured Home Sector near local midnight.
+ * smoothly westward from the International Date Line through every time zone,
+ * with dynamic insertion of the user's configured Home Sector near local midnight.
  */
 
 import type { SantaWaypoint } from '../types/telemetry';
 import { haversineNm } from './geo';
 
 const BASE_WAYPOINTS: readonly Omit<SantaWaypoint, 'progress'>[] = [
-  { id: 'np-launch', city: 'North Pole Launch Pad', region: 'Arctic Sector', lat: 89.9, lon: 0, altitudeFl: 120 },
-  { id: 'kiritimati', city: 'Kiritimati', region: 'Line Islands (UTC+14)', lat: 1.87, lon: -157.36, altitudeFl: 380 },
+  { id: 'np-launch', city: 'North Pole Launch Pad', region: 'Arctic Sector', lat: 82.0, lon: 174.0, altitudeFl: 120 },
   { id: 'suva', city: 'Suva', region: 'Fiji', lat: -18.14, lon: 178.44, altitudeFl: 340 },
   { id: 'auckland', city: 'Auckland', region: 'New Zealand', lat: -36.85, lon: 174.76, altitudeFl: 290 },
   { id: 'sydney', city: 'Sydney', region: 'Australia', lat: -33.87, lon: 151.21, altitudeFl: 310 },
@@ -21,10 +20,8 @@ const BASE_WAYPOINTS: readonly Omit<SantaWaypoint, 'progress'>[] = [
   { id: 'delhi', city: 'New Delhi', region: 'India', lat: 28.61, lon: 77.21, altitudeFl: 360 },
   { id: 'dubai', city: 'Dubai', region: 'UAE', lat: 25.2, lon: 55.27, altitudeFl: 390 },
   { id: 'moscow', city: 'Moscow', region: 'Russia', lat: 55.76, lon: 37.62, altitudeFl: 340 },
-  { id: 'nairobi', city: 'Nairobi', region: 'Kenya', lat: -1.29, lon: 36.82, altitudeFl: 350 },
   { id: 'cairo', city: 'Cairo', region: 'Egypt', lat: 30.04, lon: 31.24, altitudeFl: 330 },
   { id: 'athens', city: 'Athens', region: 'Greece', lat: 37.98, lon: 23.73, altitudeFl: 310 },
-  { id: 'cape-town', city: 'Cape Town', region: 'South Africa', lat: -33.92, lon: 18.42, altitudeFl: 380 },
   { id: 'rome', city: 'Rome', region: 'Italy', lat: 41.9, lon: 12.5, altitudeFl: 300 },
   { id: 'paris', city: 'Paris', region: 'France', lat: 48.86, lon: 2.35, altitudeFl: 280 },
   { id: 'london', city: 'London', region: 'United Kingdom', lat: 51.51, lon: -0.13, altitudeFl: 270 },
@@ -40,7 +37,7 @@ const BASE_WAYPOINTS: readonly Omit<SantaWaypoint, 'progress'>[] = [
   { id: 'anchorage', city: 'Anchorage', region: 'Alaska', lat: 61.22, lon: -149.9, altitudeFl: 340 },
   { id: 'honolulu', city: 'Honolulu', region: 'Hawaii', lat: 21.31, lon: -157.86, altitudeFl: 360 },
   { id: 'pago-pago', city: 'Pago Pago', region: 'American Samoa', lat: -14.28, lon: -170.7, altitudeFl: 350 },
-  { id: 'np-return', city: 'North Pole Hangar', region: 'Arctic Sector', lat: 89.9, lon: 0, altitudeFl: 50 },
+  { id: 'np-return', city: 'North Pole Hangar', region: 'Arctic Sector', lat: 82.0, lon: -172.0, altitudeFl: 80 },
 ];
 
 /**
@@ -49,10 +46,7 @@ const BASE_WAYPOINTS: readonly Omit<SantaWaypoint, 'progress'>[] = [
  * (Dec 24 10:00 UTC to Dec 25 14:00 UTC).
  */
 export function estimateLocalMidnightProgress(lon: number): number {
-  // Solar midnight at longitude L occurs at UTC hour ~= (24 - L / 15) mod 24.
-  // Mission starts at Dec 24 10:00 UTC (hour offset 0) and ends at Dec 25 14:00 UTC (hour offset 28).
   const utcMidnightHour = (24 - lon / 15) % 24;
-  // Hours after Dec 24 10:00 UTC:
   let missionHour = utcMidnightHour - 10;
   if (missionHour < 0) {
     missionHour += 24;

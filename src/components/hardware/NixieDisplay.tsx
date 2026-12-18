@@ -1,24 +1,25 @@
 /**
- * Multi-digit glowing Nixie tube display component with smoked glass dome,
- * fine wire anode mesh, ceramic socket base, dim ghost cathode `8`, and glowing filament digits.
- * Adapts visually across themes (Nixie glass dome in NORAD-66, split-flap in Cozy North Pole,
- * frameless LED/frosted tiles in Modern Mission & Silent Night Tech).
+ * Grouped digital/Nixie readout component for T-minus clocks and numerical counters.
+ * Renders each multi-digit group inside a single flush, theme-adaptive aperture
+ * (recessed smoked CRT readout in NORAD-66, flat typography in Modern Mission Control,
+ * brass-rimmed split-flap card in Cozy North Pole, frosted dark glass in Silent Night Tech)
+ * with no awkward per-digit dome arches or protruding socket frames.
  */
 
 interface NixieDisplayProps {
-  /** String or numeric digits to render (e.g., "05" or "1234.5"). */
+  /** String or numeric digits to render (e.g., "05" or "0000.0"). */
   value: string;
-  /** Optional caption engraved below the tube bank. */
+  /** Optional caption engraved below the readout. */
   label?: string;
   size?: 'sm' | 'md' | 'lg' | 'hero';
   className?: string;
 }
 
-const SIZE_CLASSES: Record<NonNullable<NixieDisplayProps['size']>, string> = {
-  sm: 'w-6 h-9 text-lg',
-  md: 'w-9 h-13 text-2xl',
-  lg: 'w-12 h-18 text-4xl',
-  hero: 'w-[clamp(2.8rem,5.2vw,7.4rem)] h-[clamp(5.1rem,9.6vw,13.6rem)] text-[clamp(2.7rem,5.6vw,8rem)]',
+const GROUP_CLASSES: Record<NonNullable<NixieDisplayProps['size']>, string> = {
+  sm: 'px-2 py-1 text-lg',
+  md: 'px-3 py-1.5 text-2xl sm:text-3xl',
+  lg: 'px-3.5 py-2 text-4xl sm:text-5xl',
+  hero: 'min-w-[clamp(5.6rem,10.2vw,14.5rem)] px-3 py-2 text-[clamp(3.1rem,6.2vw,8.6rem)]',
 };
 
 /**
@@ -28,7 +29,7 @@ export function NixieColon({ hero = false }: { hero?: boolean }) {
   const dotCls = hero
     ? 'w-[clamp(0.45rem,0.7vw,0.95rem)] h-[clamp(0.45rem,0.7vw,0.95rem)]'
     : 'w-1.5 h-1.5';
-  const gapCls = hero ? 'gap-[clamp(0.75rem,1.4vw,2rem)] pb-6' : 'gap-2 pb-4';
+  const gapCls = hero ? 'gap-[clamp(0.85rem,1.5vw,2.1rem)] pb-6' : 'gap-2 pb-4';
 
   return (
     <div aria-hidden="true" className={`flex flex-col items-center justify-center ${gapCls}`}>
@@ -51,7 +52,7 @@ export function NixieColon({ hero = false }: { hero?: boolean }) {
 }
 
 /**
- * Renders a bank of glowing Nixie tubes for T-minus clocks and numerical counters.
+ * Renders a flush, grouped numeric readout for T-minus clocks and mission counters.
  */
 export function NixieDisplay({
   value,
@@ -59,50 +60,18 @@ export function NixieDisplay({
   size = 'md',
   className = '',
 }: NixieDisplayProps) {
-  const chars = value.split('');
   const isHero = size === 'hero';
 
   return (
     <div className={`inline-flex flex-col items-center ${isHero ? 'gap-2' : 'gap-1'} ${className}`}>
-      <div className={`flex items-end ${isHero ? 'gap-1.5 sm:gap-2' : 'gap-1'}`}>
-        {chars.map((ch, idx) => {
-          if (ch === ':' || ch === '.' || ch === '-' || ch === ' ') {
-            return (
-              <span
-                key={`sep-${idx}`}
-                className="font-mono-tech font-bold text-xl sm:text-3xl px-0.5 nixie-digit opacity-85 self-center"
-              >
-                {ch}
-              </span>
-            );
-          }
-          return (
-            <div key={`tube-${idx}`} className="flex flex-col items-center">
-              <div
-                className={`nixie-tube flex items-center justify-center relative ${SIZE_CLASSES[size]}`}
-              >
-                {/* Unlit background cathode ghost digit */}
-                <span
-                  aria-hidden="true"
-                  className="font-mono-tech font-bold absolute inset-0 flex items-center justify-center text-white/[0.045] select-none"
-                >
-                  8
-                </span>
-                {/* Split-flap hinge line (visible in Cozy North Pole theme) */}
-                <span aria-hidden="true" className="nixie-flap-seam" />
-                {/* Active glowing filament */}
-                <span className="font-mono-tech font-bold relative z-10 nixie-digit animate-nixie-breathe leading-none">
-                  {ch}
-                </span>
-              </div>
-              {/* Ceramic/steel tube base socket (visible in NORAD-66) */}
-              <div
-                aria-hidden="true"
-                className={`nixie-socket ${isHero ? 'w-[92%] h-2.5' : 'w-[88%] h-1.5'}`}
-              />
-            </div>
-          );
-        })}
+      <div
+        className={`nixie-group relative inline-flex items-center justify-center ${GROUP_CLASSES[size]}`}
+      >
+        {/* Split-flap hinge line (visible in Cozy North Pole theme only) */}
+        <span aria-hidden="true" className="nixie-flap-seam" />
+        <span className="font-mono-tech font-bold relative z-10 nixie-digit animate-nixie-breathe leading-none tracking-[0.04em]">
+          {value}
+        </span>
       </div>
       {label && (
         <span

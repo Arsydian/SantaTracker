@@ -36,12 +36,12 @@
   --alert: #ef4444;
   --info: #38bdf8;
 
-  /* Cylindrical Nixie tube */
-  --nixie-glow: #ff7a1a;
-  --nixie-core: #ffe4b5;
-  --nixie-glass: linear-gradient(180deg, rgba(42, 24, 14, 0.92) 0%, rgba(16, 10, 7, 0.96) 100%);
-  --nixie-radius: 46% 46% 8px 8px;
-  --nixie-socket-display: block;
+  /* Recessed dark smoked CRT readout aperture (flush, no dome arch or protruding socket) */
+  --nixie-glow: rgba(255, 160, 56, 0.36);
+  --nixie-core: #ffb85c;
+  --nixie-glass: rgba(6, 11, 9, 0.72);
+  --nixie-border: rgba(74, 222, 128, 0.16);
+  --nixie-radius: 4px;
   --nixie-seam-display: none;
 
   /* TEAC Warm Cream VU Meter */
@@ -117,8 +117,8 @@
   --nixie-glow: rgba(255, 140, 36, 0.28);
   --nixie-core: #ff8c24;
   --nixie-glass: transparent;
+  --nixie-border: transparent;
   --nixie-radius: 0px;
-  --nixie-socket-display: none;
   --nixie-seam-display: none;
 
   /* Digital cockpit meters */
@@ -198,8 +198,8 @@
   --nixie-glow: #ff9429;
   --nixie-core: #fff3d6;
   --nixie-glass: linear-gradient(180deg, #2d180e 0%, #1c0f08 49%, #120904 51%, #24130b 100%);
+  --nixie-border: rgba(212, 162, 76, 0.48);
   --nixie-radius: 7px;
-  --nixie-socket-display: none;
   --nixie-seam-display: block;
 
   --vu-housing: #21120b;
@@ -282,8 +282,8 @@
     rgba(30, 34, 42, 0.86) 0%,
     rgba(14, 16, 21, 0.94) 100%
   );
+  --nixie-border: rgba(255, 255, 255, 0.14);
   --nixie-radius: 12px;
-  --nixie-socket-display: none;
   --nixie-seam-display: none;
 
   --vu-housing: #111318;

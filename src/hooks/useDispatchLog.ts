@@ -30,9 +30,9 @@ export function useDispatchLog(mission: MissionState, locationLabel: string) {
     {
       id: 'boot-3',
       timestampIso: new Date().toISOString(),
-      channel: 'SURGEON',
+      channel: 'WEATHER',
       severity: 'info',
-      message: 'NORTH POLE STABLE TELEMETRY LINK NOMINAL — 9 REINDEER GREEN',
+      message: 'GLOBAL ROUTE & LOCAL WEATHER TELEMETRY LINK NOMINAL',
     },
   ]);
 

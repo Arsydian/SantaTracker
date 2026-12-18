@@ -3,7 +3,7 @@
  * for the NORAD-66 Santa & Airspace Telemetry Console.
  */
 
-export type ScreenId = 'countdown' | 'radar' | 'global' | 'reindeer' | 'tapedeck';
+export type ScreenId = 'countdown' | 'radar' | 'global' | 'tapedeck';
 
 export type ThemeId =
   | 'norad-66'
@@ -25,7 +25,7 @@ export interface AppSettings {
   tempUnit: TempUnit;
   wallMode: boolean;
   cycleIntervalSec: number;
-  /** null = automatic by mission phase (countdown+radar pre-launch, all 5 airborne). */
+  /** null = automatic by mission phase (countdown+radar pre-launch, all 4 airborne). */
   rotationScreens: ScreenId[] | null;
   autoHideChrome: boolean;
   wakeLock: boolean;
@@ -46,7 +46,6 @@ export const ALL_SCREENS: readonly ScreenId[] = [
   'countdown',
   'radar',
   'global',
-  'reindeer',
   'tapedeck',
 ] as const;
 
@@ -74,14 +73,8 @@ export const SCREEN_META: Record<
     title: 'Global Flight Path & Altitude',
     icon: 'public',
   },
-  reindeer: {
-    code: '04',
-    shortLabel: 'REINDEER BIO',
-    title: 'Reindeer Biometrics Monitor',
-    icon: 'monitor_heart',
-  },
   tapedeck: {
-    code: '05',
+    code: '04',
     shortLabel: 'TAPE DECK',
     title: 'Secure Comms Tape Deck RT-66',
     icon: 'album',

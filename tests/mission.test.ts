@@ -39,7 +39,7 @@ describe('mission logic', () => {
     expect(cd.seconds).toBe(0);
   });
 
-  it('defaults wall rotation to countdown+radar pre-launch and all 5 screens airborne', () => {
+  it('defaults wall rotation to countdown+radar pre-launch and all 4 screens airborne', () => {
     expect(getEffectiveRotation(DEFAULT_SETTINGS, 'pre-launch')).toEqual(['countdown', 'radar']);
     expect(getEffectiveRotation(DEFAULT_SETTINGS, 'airborne')).toEqual([...ALL_SCREENS]);
     expect(

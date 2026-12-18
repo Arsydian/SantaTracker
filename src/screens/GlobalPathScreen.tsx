@@ -1,8 +1,8 @@
 /**
  * Screen 03: NORAD-66 Global Flight Path & Altitude Telemetry.
  * Renders an accurate Mercator projection world map with international country borders,
- * real-time solar day/night terminator, planned vs. active SLEIGH-01 trajectory,
- * altitude profile (FL000-FL450), Nixie delivery counters, and upcoming global waypoints.
+ * real-time solar day/night terminator, curved great-circle SLEIGH-01 trajectory,
+ * planned & live altitude profile (FL000-FL450), flush delivery counter, and upcoming waypoints.
  */
 
 import { useMemo } from 'react';
@@ -54,15 +54,20 @@ export function GlobalPathScreen({ now, mission, settings, theme }: GlobalPathSc
   const [userX, userY] = projectMercator(settings.lon, settings.lat);
   const [sleighX, sleighY] = projectMercator(mission.sleigh.lon, mission.sleigh.lat);
 
-  // Altitude profile points across waypoints.
+  // Planned altitude profile points across all waypoints (FL000-FL450).
   const altPoints = mission.routeWaypoints.map((wp, idx) => {
-    const x = (idx / Math.max(1, mission.routeWaypoints.length - 1)) * 560 + 20;
-    const fl = isAirborne ? wp.altitudeFl : 0;
-    const y = 96 - (fl / 450) * 78;
+    const x = (idx / Math.max(1, mission.routeWaypoints.length - 1)) * 556 + 24;
+    const y = 96 - (wp.altitudeFl / 450) * 76;
     return { x, y, progress: wp.progress };
   });
 
   const altPolyline = altPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const altAreaPath =
+    altPoints.length > 0
+      ? `M ${altPoints[0].x.toFixed(1)},96 ` +
+        altPoints.map((p) => `L ${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') +
+        ` L ${altPoints[altPoints.length - 1].x.toFixed(1)},96 Z`
+      : '';
   const activeAltPoints = altPoints.filter((p) => p.progress <= mission.routeProgress);
   const activeAltPolyline = activeAltPoints
     .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
@@ -104,15 +109,6 @@ export function GlobalPathScreen({ now, mission, settings, theme }: GlobalPathSc
             </defs>
 
             <g clipPath="url(#mercatorMapClip)">
-              {/* Mercator 30-deg graticule */}
-              <path
-                d={worldGeo.graticulePath}
-                fill="none"
-                stroke="var(--map-graticule)"
-                strokeWidth="0.7"
-                strokeDasharray="3 4"
-              />
-
               {/* Accurate world landmasses */}
               <path d={worldGeo.landPath} fill="var(--map-land)" />
 
@@ -132,19 +128,19 @@ export function GlobalPathScreen({ now, mission, settings, theme }: GlobalPathSc
                 strokeWidth="1.05"
               />
 
-              {/* Accurate real-time solar night-side hemisphere */}
+              {/* Real-time solar night-side hemisphere */}
               <path d={nightPath} fill="var(--map-night)" />
 
-              {/* Planned 28-hour dashed Mercator trajectory */}
+              {/* Planned 28-hour curved great-circle trajectory */}
               {allSegments.map((d, idx) => (
                 <path
                   key={`plan-${idx}`}
                   d={d}
                   fill="none"
                   stroke={isCozyChart ? '#991b1b' : 'var(--accent)'}
-                  strokeOpacity={isCozyChart ? '0.62' : '0.45'}
-                  strokeWidth="1.7"
-                  strokeDasharray="6 5"
+                  strokeOpacity={isCozyChart ? '0.55' : '0.42'}
+                  strokeWidth="1.6"
+                  strokeDasharray="5 4"
                 />
               ))}
 
@@ -243,7 +239,7 @@ export function GlobalPathScreen({ now, mission, settings, theme }: GlobalPathSc
         className="col-span-12 lg:col-span-3 row-span-8"
       >
         <div className="flex-1 min-h-0 flex flex-col justify-between gap-2.5">
-          <div className="p-2.5 rounded bg-black/35 border border-[var(--panel-border)] flex flex-col items-center">
+          <div className="flex flex-col items-center pt-0.5">
             <NixieDisplay value={giftsShort} label="GIFTS DELIVERED (MILLIONS)" size="md" />
           </div>
 
@@ -308,7 +304,11 @@ export function GlobalPathScreen({ now, mission, settings, theme }: GlobalPathSc
       {/* Bottom Left (Cols 1-7, Rows 9-12): Altitude Telemetry Profile */}
       <ConsolePanel
         title="ALTITUDE TELEMETRY PROFILE (FL000 – FL450)"
-        subtitle="CRUISE CEILING & ROOFTOP DESCENT ENVELOPE"
+        subtitle={
+          isAirborne
+            ? 'LIVE FLIGHT LEVEL ENVELOPE'
+            : 'PLANNED CRUISE CEILING & ROOFTOP DESCENT PROFILE'
+        }
         lampColor="blue"
         className="col-span-12 lg:col-span-7 row-span-4"
       >
@@ -317,13 +317,13 @@ export function GlobalPathScreen({ now, mission, settings, theme }: GlobalPathSc
             {[20, 46, 72, 96].map((y, idx) => (
               <g key={y}>
                 <line
-                  x1={20}
+                  x1={24}
                   y1={y}
                   x2={580}
                   y2={y}
                   stroke="var(--radar-grid)"
-                  strokeWidth="0.8"
-                  strokeDasharray="3 3"
+                  strokeWidth="0.7"
+                  strokeOpacity="0.45"
                 />
                 <text
                   x={2}
@@ -336,13 +336,20 @@ export function GlobalPathScreen({ now, mission, settings, theme }: GlobalPathSc
                 </text>
               </g>
             ))}
+            {altAreaPath && (
+              <path
+                d={altAreaPath}
+                fill="var(--accent)"
+                fillOpacity="0.08"
+              />
+            )}
             <polyline
               points={altPolyline}
               fill="none"
               stroke="var(--accent)"
-              strokeOpacity="0.4"
-              strokeWidth="1.5"
-              strokeDasharray="4 3"
+              strokeOpacity="0.55"
+              strokeWidth="1.6"
+              strokeDasharray={isAirborne ? '4 3' : undefined}
             />
             {isAirborne && activeAltPolyline && (
               <polyline
@@ -350,6 +357,16 @@ export function GlobalPathScreen({ now, mission, settings, theme }: GlobalPathSc
                 fill="none"
                 stroke="var(--phosphor)"
                 strokeWidth="2.4"
+              />
+            )}
+            {isAirborne && activeAltPoints.length > 0 && (
+              <circle
+                cx={activeAltPoints[activeAltPoints.length - 1].x}
+                cy={activeAltPoints[activeAltPoints.length - 1].y}
+                r="4"
+                fill="var(--radar-sleigh)"
+                stroke="#ffffff"
+                strokeWidth="1"
               />
             )}
           </svg>

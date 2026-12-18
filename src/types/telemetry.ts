@@ -1,6 +1,6 @@
 /**
  * Shared telemetry domain types for aircraft, weather, Santa's flight state,
- * reindeer biometrics, and the CAPCOM teletype dispatch feed.
+ * and the CAPCOM teletype dispatch feed.
  */
 
 export type MissionPhase = 'pre-launch' | 'airborne' | 'complete';
@@ -96,19 +96,7 @@ export interface MissionState {
 export interface DispatchEvent {
   id: string;
   timestampIso: string;
-  channel: 'CAPCOM' | 'RADAR' | 'WEATHER' | 'SURGEON' | 'SLEIGH';
+  channel: 'CAPCOM' | 'RADAR' | 'WEATHER' | 'SLEIGH';
   severity: 'info' | 'notice' | 'alert';
   message: string;
-}
-
-export interface ReindeerProfile {
-  id: string;
-  name: string;
-  position: string;
-  slot: number;
-  restHrBpm: number;
-  flightHrBpm: number;
-  coreTempF: number;
-  baseThrustPct: number;
-  isBeaconLead?: boolean;
 }

@@ -1,18 +1,18 @@
 /**
  * Accurate Mercator projection world map utilities powered by `world-atlas`
  * TopoJSON (`countries-110m.json`), `topojson-client`, and `d3-geo`.
- * Provides land polygons, international country borders, graticule lines,
- * solar day/night terminator geometry, and antimeridian-safe flight route paths.
+ * Provides land polygons, international country borders, solar day/night terminator
+ * geometry, and smooth geodesic flight route segments split cleanly at the antimeridian.
  */
 
-import { geoCircle, geoGraticule, geoMercator, geoPath } from 'd3-geo';
+import { geoCircle, geoMercator, geoPath } from 'd3-geo';
 import { feature, mesh } from 'topojson-client';
 import type { GeometryCollection, Objects, Topology } from 'topojson-specification';
 import worldTopologyRaw from 'world-atlas/countries-110m.json';
 import type { SantaWaypoint } from '../types/telemetry';
 
 export const MAP_WIDTH = 1000;
-export const MAP_HEIGHT = 520;
+export const MAP_HEIGHT = 450;
 
 interface WorldObjects extends Objects {
   countries: GeometryCollection;
@@ -22,8 +22,8 @@ interface WorldObjects extends Objects {
 const worldTopology = worldTopologyRaw as unknown as Topology<WorldObjects>;
 
 const projection = geoMercator()
-  .scale(152)
-  .center([0, 22])
+  .scale(156)
+  .center([0, 23])
   .translate([MAP_WIDTH / 2, MAP_HEIGHT * 0.56]);
 
 const pathGenerator = geoPath(projection);
@@ -32,13 +32,12 @@ export interface WorldMapGeometry {
   landPath: string;
   bordersPath: string;
   coastlinePath: string;
-  graticulePath: string;
 }
 
 let cachedGeometry: WorldMapGeometry | null = null;
 
 /**
- * Lazily computes and caches SVG path strings for land, country borders, coastlines, and graticule.
+ * Lazily computes and caches SVG path strings for land, country borders, and coastlines.
  */
 export function getWorldMapGeometry(): WorldMapGeometry {
   if (cachedGeometry) return cachedGeometry;
@@ -54,13 +53,11 @@ export function getWorldMapGeometry(): WorldMapGeometry {
     worldTopology.objects.countries,
     (a, b) => a === b,
   );
-  const graticule = geoGraticule().step([30, 30])();
 
   cachedGeometry = {
     landPath: pathGenerator(landGeo) ?? '',
     bordersPath: pathGenerator(countriesMesh) ?? '',
     coastlinePath: pathGenerator(coastlineMesh) ?? '',
-    graticulePath: pathGenerator(graticule) ?? '',
   };
   return cachedGeometry;
 }
@@ -83,12 +80,10 @@ export function projectMercator(lon: number, lat: number): [number, number] {
  */
 export function buildSolarTerminatorPath(now: Date): string {
   const utcHours = now.getUTCHours() + now.getUTCMinutes() / 60 + now.getUTCSeconds() / 3600;
-  // Subsolar longitude moves westward 15 deg/hour from 0 deg at 12:00 UTC.
   const sunLon = (12 - utcHours) * 15;
   const dayOfYear = Math.floor(
     (now.getTime() - Date.UTC(now.getUTCFullYear(), 0, 0)) / 86_400_000,
   );
-  // Solar declination approximation across the year (~ -23.44 deg at Dec 21 solstice).
   const declDeg = -23.44 * Math.cos((2 * Math.PI * (dayOfYear + 10)) / 365);
 
   const antiSunLon = ((sunLon + 180 + 540) % 360) - 180;
@@ -97,30 +92,46 @@ export function buildSolarTerminatorPath(now: Date): string {
 }
 
 /**
- * Builds Mercator route SVG path segments split cleanly at International Date Line crossings.
+ * Builds smooth curved geodesic route SVG paths split cleanly at International Date Line
+ * crossings (`|Δlon| > 180`), clamping extreme polar endpoints so paths never jump off-map.
  */
 export function buildMercatorRouteSegments(waypoints: SantaWaypoint[]): string[] {
-  const segments: string[] = [];
-  let current = '';
+  if (waypoints.length < 2) return [];
+
+  const groups: Array<Array<[number, number]>> = [];
+  let current: Array<[number, number]> = [];
 
   for (let i = 0; i < waypoints.length; i++) {
     const wp = waypoints[i];
-    const [x, y] = projectMercator(wp.lon, wp.lat);
-    const coord = `${x.toFixed(1)} ${y.toFixed(1)}`;
+    const clampedLat = Math.max(-62, Math.min(82, wp.lat));
+    const coord: [number, number] = [wp.lon, clampedLat];
 
     if (i === 0) {
-      current = `M ${coord}`;
+      current = [coord];
     } else {
       const prev = waypoints[i - 1];
       if (Math.abs(wp.lon - prev.lon) > 180) {
-        if (current) segments.push(current);
-        current = `M ${coord}`;
+        if (current.length >= 2) groups.push(current);
+        current = [coord];
       } else {
-        current += ` L ${coord}`;
+        current.push(coord);
       }
     }
   }
 
-  if (current) segments.push(current);
+  if (current.length >= 2) {
+    groups.push(current);
+  }
+
+  // Generate great-circle interpolated paths via d3-geo for smooth natural arcs.
+  const segments: string[] = [];
+  for (const coords of groups) {
+    const d = pathGenerator({
+      type: 'LineString',
+      coordinates: coords,
+    });
+    if (d) segments.push(d);
+  }
+
   return segments;
 }

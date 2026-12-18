@@ -1,6 +1,6 @@
 {
   "name": "norad66-santa-tracker",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "NORAD-66 1960s telemetry & live ADS-B Santa Tracker dashboard for desktop and 16:9 wall monitors on Cloudflare Workers",

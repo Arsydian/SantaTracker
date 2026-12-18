@@ -520,17 +520,19 @@ export function LocalRadarScreen({
         </div>
       </ConsolePanel>
 
-      {/* Top Right (Cols 8-12, Rows 1-4): Contact Spotlight / Sleigh-01 Telemetry */}
+      {/* Top Right (Cols 8-12, Rows 1-5): Always-visible Sleigh-01 + Selected Target Card */}
       <ConsolePanel
-        title={isAirborne ? 'SLEIGH-01 & TARGET SPOTLIGHT' : 'TARGET TELEMETRY SPOTLIGHT'}
+        title="SLEIGH-01 & TARGET TELEMETRY"
         subtitle={
           isAirborne
-            ? `SLEIGH DIST: ${Math.round(mission.sleigh.distanceToUserNm)} NM • ETA ${formatDurationCompact(mission.sleigh.userFlyoverEtaSec)}`
-            : 'PRE-LAUNCH STANDBY • MONITORING LIVE ADS-B ONLY'
+            ? mission.isSimulated
+              ? 'DIAGNOSTICS TEST FLIGHT • LIVE ADS-B LOCKED'
+              : 'SLEIGH AIRBORNE • LIVE ADS-B LOCKED'
+            : 'SLEIGH STANDBY • MONITORING LIVE ADS-B SECTOR'
         }
         lampColor={isAirborne ? 'red' : 'amber'}
         lampPulse={sleighInLocalRadar}
-        className="col-span-12 lg:col-span-5 row-span-4"
+        className="col-span-12 lg:col-span-5 row-span-5"
         headerRight={
           <div className="flex xl:hidden gap-1">
             {RANGE_OPTIONS.map((o) => (
@@ -551,11 +553,70 @@ export function LocalRadarScreen({
         }
       >
         <CrtScreen className="flex-1 p-2.5 flex flex-col justify-between">
+          {/* Top Section: SLEIGH-01 Telemetry (ALWAYS visible) */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <JewelLamp
+                  color={isAirborne ? 'red' : mission.phase === 'complete' ? 'green' : 'amber'}
+                  active
+                  pulse={isAirborne}
+                  size="sm"
+                />
+                <span className="font-display text-xs font-extrabold tracking-wider text-red-400">
+                  SLEIGH-01
+                </span>
+                <span className="label-plate px-1.5 py-0.5 rounded font-mono-tech text-[9px]">
+                  {isAirborne
+                    ? mission.isSimulated
+                      ? 'TEST FLIGHT'
+                      : 'AIRBORNE'
+                    : mission.phase === 'complete'
+                      ? 'COMPLETE'
+                      : 'STANDBY'}
+                </span>
+              </div>
+              <span className="font-mono-tech text-[10px] text-[var(--accent)] truncate">
+                {isAirborne
+                  ? `OVER ${mission.sleigh.currentCity.toUpperCase()}`
+                  : 'NORTH POLE PAD'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2 font-mono-tech text-[11px]">
+              <div>
+                <div className="text-[9px] text-[var(--text-muted)]">RANGE</div>
+                <div className="phosphor-text font-semibold">
+                  {Math.round(mission.sleigh.distanceToUserNm).toLocaleString()} NM
+                </div>
+              </div>
+              <div>
+                <div className="text-[9px] text-[var(--text-muted)]">FLYOVER ETA</div>
+                <div className="text-[var(--accent)] font-semibold truncate">
+                  {isAirborne ? formatDurationCompact(mission.sleigh.userFlyoverEtaSec) : 'DEC 24-25'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[9px] text-[var(--text-muted)]">ALTITUDE</div>
+                <div className="phosphor-text font-semibold">
+                  {isAirborne ? `FL${String(mission.sleigh.altitudeFl).padStart(3, '0')}` : 'GND'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[9px] text-[var(--text-muted)]">SPEED</div>
+                <div className="phosphor-text font-semibold">{mission.sleigh.groundSpeedKt} KT</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-white/15 my-1.5" />
+
+          {/* Bottom Section: Selected Live ADS-B Contact */}
           {spotlightAircraft ? (
-            <>
-              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-display text-sm font-extrabold tracking-wider text-[var(--accent)]">
+                  <span className="font-display text-xs font-extrabold tracking-wider text-[var(--accent)]">
                     {spotlightAircraft.callsign}
                   </span>
                   <span className="label-plate px-1.5 py-0.5 rounded font-mono-tech text-[9px]">
@@ -567,7 +628,7 @@ export function LocalRadarScreen({
                 </span>
               </div>
 
-              <div className="grid grid-cols-4 gap-2 font-mono-tech text-xs py-1">
+              <div className="grid grid-cols-4 gap-2 font-mono-tech text-[11px]">
                 <div>
                   <div className="text-[9px] text-[var(--text-muted)]">TYPE / REG</div>
                   <div className="phosphor-text font-semibold truncate">
@@ -594,9 +655,9 @@ export function LocalRadarScreen({
                   </div>
                 </div>
               </div>
-            </>
+            </div>
           ) : (
-            <div className="flex-1 flex items-center justify-center font-mono-tech text-xs text-[var(--text-muted)]">
+            <div className="py-2 text-center font-mono-tech text-[11px] text-[var(--text-muted)]">
               {flightStatus === 'loading'
                 ? 'SWEEPING LOCAL TRANSPONDERS...'
                 : 'NO LIVE AIRCRAFT IN SELECTED SECTOR RANGE'}
@@ -605,7 +666,7 @@ export function LocalRadarScreen({
         </CrtScreen>
       </ConsolePanel>
 
-      {/* Middle Right (Cols 8-12, Rows 5-8): Local Airspace Contacts Table */}
+      {/* Middle Right (Cols 8-12, Rows 6-9): Local Airspace Contacts Table */}
       <ConsolePanel
         title="LOCAL AIRSPACE CONTACTS"
         subtitle="CLICK ROW TO SPOTLIGHT ON RADAR"
@@ -621,7 +682,7 @@ export function LocalRadarScreen({
             <span className="col-span-2 text-right">DIST</span>
           </div>
           <div className="divide-y divide-white/5 font-mono-tech text-[11px]">
-            {aircraft.slice(0, 6).map((ac) => {
+            {aircraft.slice(0, 4).map((ac) => {
               const active = spotlightAircraft?.hex === ac.hex;
               return (
                 <button
@@ -656,7 +717,7 @@ export function LocalRadarScreen({
         </CrtScreen>
       </ConsolePanel>
 
-      {/* Bottom Right (Cols 8-12, Rows 9-12): CAPCOM Dispatch Log / Logbook */}
+      {/* Bottom Right (Cols 8-12, Rows 10-12): CAPCOM Dispatch Log / Logbook */}
       <ConsolePanel
         title={
           settings.theme === 'cozy-north-pole'
@@ -667,15 +728,15 @@ export function LocalRadarScreen({
         }
         subtitle="REAL-TIME SECTOR & MISSION TRAFFIC"
         lampColor="blue"
-        className="col-span-12 lg:col-span-5 row-span-4"
+        className="col-span-12 lg:col-span-5 row-span-3"
       >
         <CrtScreen
           className={`flex-1 p-2 overflow-hidden ${
             settings.theme === 'cozy-north-pole' ? 'logbook-paper' : ''
           }`}
         >
-          <div className="space-y-1 font-mono-tech text-[10px]">
-            {events.slice(0, 5).map((ev) => (
+          <div className="space-y-0.5 font-mono-tech text-[10px]">
+            {events.slice(0, 4).map((ev) => (
               <div key={ev.id} className="flex items-start gap-2 leading-tight">
                 <span
                   className={`shrink-0 ${

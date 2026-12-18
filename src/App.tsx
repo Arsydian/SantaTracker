@@ -21,7 +21,6 @@ import { getEffectiveRotation } from './lib/mission';
 import { CountdownScreen } from './screens/CountdownScreen';
 import { GlobalPathScreen } from './screens/GlobalPathScreen';
 import { LocalRadarScreen } from './screens/LocalRadarScreen';
-import { ReindeerBioScreen } from './screens/ReindeerBioScreen';
 import { TapeDeckScreen } from './screens/TapeDeckScreen';
 import { ALL_SCREENS, type ScreenId } from './types/settings';
 
@@ -99,7 +98,7 @@ export function App() {
         return;
       }
 
-      if (e.key >= '1' && e.key <= '5') {
+      if (e.key >= '1' && e.key <= '4') {
         const idx = Number(e.key) - 1;
         if (ALL_SCREENS[idx]) {
           setActiveScreen(ALL_SCREENS[idx]);
@@ -220,10 +219,6 @@ export function App() {
               settings={settings}
               theme={settings.theme}
             />
-          )}
-
-          {activeScreen === 'reindeer' && (
-            <ReindeerBioScreen mission={mission} settings={settings} />
           )}
 
           {activeScreen === 'tapedeck' && (

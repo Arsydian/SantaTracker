@@ -275,7 +275,8 @@ export function computeMissionState(now: Date, settings: AppSettings): MissionSt
 
 /**
  * Returns the active wall-monitor screen rotation list.
- * Prior to Christmas Eve (and without Test Flight), defaults to Countdown + Local Radar.
+ * Prior to Christmas Eve (and without Test Flight), defaults to Countdown + Local Radar;
+ * once airborne, rotates through all 4 active console screens.
  */
 export function getEffectiveRotation(settings: AppSettings, phase: MissionPhase): ScreenId[] {
   if (settings.rotationScreens && settings.rotationScreens.length > 0) {
