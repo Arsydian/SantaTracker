@@ -1,22 +1,17 @@
 /**
- * Locked 1920x1080 single-page photorealistic 1960s NORAD-66 Station 04 console.
- * Combines brushed seafoam-sage-gray baseplate, dual Nixie clocks, giant PPI radar scope,
- * Mercator CRT world map, dual SLEIGH-01 & TARGET telemetry strips, 5 white-faced analog dials,
- * 4 fluted rotary switches, reel-to-reel YouTube audio bay, 3x4 Apollo annunciator matrix
- * (with blinking SETTINGS tile), waveform oscilloscope, and perforated speaker grille.
+ * Locked 1920x1080 photorealistic NORAD-66 Station 04 console backed by the
+ * real 3D studio-lit photo-plate (`/textures/norad-station-04-plate.jpg`) with
+ * precision-aligned transparent instrumentation overlays, spinning open tape reels,
+ * interactive hotspots, and silkscreened multiply-blended labels.
  */
 
-import { useMemo, useState } from 'react';
-import { AnnunciatorMatrix } from '../components/norad/AnnunciatorMatrix';
-import { FlutedKnob, type FlutedKnobOption } from '../components/norad/FlutedKnob';
-import { MercatorCrtMap } from '../components/norad/MercatorCrtMap';
-import { NixieWindow } from '../components/norad/NixieWindow';
-import { PpiRadarScope } from '../components/norad/PpiRadarScope';
-import { RivetedPlaque, SlottedScrew } from '../components/norad/RivetedPlaque';
-import { SpeakerGrille } from '../components/norad/SpeakerGrille';
-import { TapeRecorderBay } from '../components/norad/TapeRecorderBay';
-import { WaveformScope } from '../components/norad/WaveformScope';
-import { WhiteFaceDial, type WhiteDialTick } from '../components/norad/WhiteFaceDial';
+import { useEffect, useMemo, useState } from 'react';
+import { DialNeedleOverlay } from '../components/norad/DialNeedleOverlay';
+import { MercatorCrtOverlay } from '../components/norad/MercatorCrtOverlay';
+import { NixieDigitsOverlay } from '../components/norad/NixieDigitsOverlay';
+import { PpiRadarOverlay } from '../components/norad/PpiRadarOverlay';
+import { VuNeedleOverlay } from '../components/norad/VuNeedleOverlay';
+import { WaveformOverlay } from '../components/norad/WaveformOverlay';
 import type { FeedStatus } from '../hooks/useFlights';
 import type { UseYouTubePlayerReturn } from '../hooks/useYouTubePlayer';
 import type { ClientFlightSource } from '../lib/flights';
@@ -32,6 +27,7 @@ import type {
   MissionState,
   WeatherTelemetry,
 } from '../types/telemetry';
+import { NORAD_LAYOUT, type PlateCircle, type PlateRect } from './noradLayout';
 
 interface NoradConsoleProps {
   now: Date;
@@ -51,7 +47,12 @@ interface NoradConsoleProps {
   onOpenSettings: () => void;
 }
 
-const GAIN_OPTIONS: readonly FlutedKnobOption<number>[] = [
+interface KnobOption<T> {
+  value: T;
+  label: string;
+}
+
+const GAIN_OPTIONS: readonly KnobOption<number>[] = [
   { value: 0.4, label: '0.4x' },
   { value: 0.7, label: '0.7x' },
   { value: 1, label: '1.0x' },
@@ -59,71 +60,65 @@ const GAIN_OPTIONS: readonly FlutedKnobOption<number>[] = [
   { value: 1.4, label: '1.4x' },
 ];
 
-const RANGE_OPTIONS: readonly FlutedKnobOption<RadarRangeNm>[] = [
-  { value: 25, label: '25' },
-  { value: 50, label: '50' },
-  { value: 100, label: '100' },
-  { value: 250, label: '250' },
+const RANGE_OPTIONS: readonly KnobOption<RadarRangeNm>[] = [
+  { value: 25, label: '25 NM' },
+  { value: 50, label: '50 NM' },
+  { value: 100, label: '100 NM' },
+  { value: 250, label: '250 NM' },
 ];
 
-const SWEEP_OPTIONS: readonly FlutedKnobOption<RadarSweepRate>[] = [
+const SWEEP_OPTIONS: readonly KnobOption<RadarSweepRate>[] = [
   { value: 'slow', label: 'SLOW' },
   { value: 'med', label: 'MED' },
   { value: 'fast', label: 'FAST' },
 ];
 
-const MIN_ALT_OPTIONS: readonly FlutedKnobOption<RadarMinAltFt>[] = [
+const MIN_ALT_OPTIONS: readonly KnobOption<RadarMinAltFt>[] = [
   { value: 0, label: 'ALL' },
   { value: 5000, label: '5K+' },
   { value: 18000, label: 'FL180+' },
 ];
 
-const AZIMUTH_TICKS: readonly WhiteDialTick[] = [
-  { value: 0, label: '0', major: true },
-  { value: 90, label: '90', major: true },
-  { value: 180, label: '180', major: true },
-  { value: 270, label: '270', major: true },
-  { value: 360, label: '360', major: true },
+const VOLUME_OPTIONS: readonly KnobOption<number>[] = [
+  { value: 0, label: '0%' },
+  { value: 20, label: '20%' },
+  { value: 40, label: '40%' },
+  { value: 60, label: '60%' },
+  { value: 80, label: '80%' },
+  { value: 100, label: 'MAX' },
 ];
 
-const ALT_TICKS: readonly WhiteDialTick[] = [
-  { value: 0, label: '0', major: true },
-  { value: 150, label: '150', major: true },
-  { value: 300, label: '300', major: true },
-  { value: 450, label: '450', major: true },
-];
+type TileTone = 'dim' | 'amber' | 'green' | 'nativeGreen' | 'red' | 'settings';
 
-const WIND_TICKS: readonly WhiteDialTick[] = [
-  { value: 0, label: '0', major: true },
-  { value: 15, label: '15', major: true },
-  { value: 30, label: '30', major: true },
-  { value: 45, label: '45', major: true },
-  { value: 60, label: '60', major: true },
-];
+interface MatrixTileSpec {
+  id: string;
+  line1: string;
+  line2: string;
+  tone: TileTone;
+  blink?: boolean;
+  onClick?: () => void;
+  title?: string;
+}
 
-const CLOUD_TICKS: readonly WhiteDialTick[] = [
-  { value: 0, label: '0', major: true },
-  { value: 25, label: '25', major: true },
-  { value: 50, label: '50', major: true },
-  { value: 75, label: '75', major: true },
-  { value: 100, label: '100', major: true },
-];
+function rectStyle(r: PlateRect): React.CSSProperties {
+  return {
+    position: 'absolute',
+    left: r.x,
+    top: r.y,
+    width: r.w,
+    height: r.h,
+  };
+}
 
-const TEMP_F_TICKS: readonly WhiteDialTick[] = [
-  { value: -20, label: '-20', major: true },
-  { value: 10, label: '10', major: true },
-  { value: 40, label: '40', major: true },
-  { value: 70, label: '70', major: true },
-  { value: 100, label: '100', major: true },
-];
-
-const TEMP_C_TICKS: readonly WhiteDialTick[] = [
-  { value: -30, label: '-30', major: true },
-  { value: -10, label: '-10', major: true },
-  { value: 10, label: '10', major: true },
-  { value: 25, label: '25', major: true },
-  { value: 40, label: '40', major: true },
-];
+function circleStyle(c: PlateCircle): React.CSSProperties {
+  return {
+    position: 'absolute',
+    left: c.cx - c.r,
+    top: c.cy - c.r,
+    width: c.r * 2,
+    height: c.r * 2,
+  };
+}
 
 function pad2(n: number): string {
   return String(Math.max(0, Math.floor(n))).padStart(2, '0');
@@ -163,8 +158,95 @@ function formatMissionTimer(mission: MissionState): { label: string; value: stri
   return { label: 'MISSION COMPLETE:', value: '00:00:00:00' };
 }
 
+interface KnobHotspotProps<T> {
+  circle: PlateCircle;
+  label: string;
+  options: readonly KnobOption<T>[];
+  value: T;
+  onChange: (next: T) => void;
+  labelY: number;
+  valueY: number;
+}
+
+function KnobHotspot<T>({
+  circle,
+  label,
+  options,
+  value,
+  onChange,
+  labelY,
+  valueY,
+}: KnobHotspotProps<T>) {
+  const activeIdx = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  );
+  const count = options.length;
+  const deg = count <= 1 ? 0 : -125 + (activeIdx / (count - 1)) * 250;
+
+  const stepIndex = (delta: number) => {
+    if (count <= 1) return;
+    const nextIdx = (activeIdx + delta + count) % count;
+    onChange(options[nextIdx].value);
+  };
+
+  return (
+    <>
+      <span
+        className="pointer-events-none absolute -translate-x-1/2 font-display text-[11px] font-extrabold tracking-[0.07em] uppercase text-center whitespace-nowrap"
+        style={{
+          left: circle.cx,
+          top: labelY,
+          color: '#111613',
+          mixBlendMode: 'multiply',
+        }}
+      >
+        {label}
+      </span>
+
+      <button
+        type="button"
+        onClick={(e) => stepIndex(e.shiftKey ? -1 : 1)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          stepIndex(-1);
+        }}
+        onWheel={(e) => {
+          e.preventDefault();
+          stepIndex(e.deltaY > 0 ? -1 : 1);
+        }}
+        aria-label={`${label}: ${options[activeIdx]?.label ?? ''}`}
+        title={`Click to cycle ${label}: ${options[activeIdx]?.label ?? ''} (Right-click reverses)`}
+        style={circleStyle(circle)}
+        className="rounded-full cursor-pointer focus:outline-none group"
+      >
+        {/* Crisp white index indicator rotating over the real fluted bakelite knob */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-full transition-transform duration-150"
+          style={{ transform: `rotate(${deg}deg)` }}
+        >
+          <span className="absolute left-1/2 top-[15%] -translate-x-1/2 w-[3.5px] h-[14px] rounded-full bg-[#f1f5f3] shadow-[0_0_3px_rgba(0,0,0,0.9)] group-hover:bg-amber-300" />
+        </span>
+      </button>
+
+      <span
+        className="pointer-events-none absolute -translate-x-1/2 font-mono-tech text-[11px] font-bold uppercase text-center whitespace-nowrap"
+        style={{
+          left: circle.cx,
+          top: valueY,
+          color: '#15241c',
+          mixBlendMode: 'multiply',
+        }}
+      >
+        {options[activeIdx]?.label ?? ''}
+      </span>
+    </>
+  );
+}
+
 /**
- * Renders the single-page 1920x1080 NORAD Station 04 console chassis.
+ * Renders the photorealistic 1920x1080 NORAD Station 04 photo-plate console.
  */
 export function NoradConsole({
   now,
@@ -184,6 +266,36 @@ export function NoradConsole({
   onOpenSettings,
 }: NoradConsoleProps) {
   const [manualHex, setManualHex] = useState<string | null>(null);
+  const [tapeCounter, setTapeCounter] = useState(0);
+  const [vuLevel, setVuLevel] = useState(0);
+
+  // Increment mechanical footage counter smoothly during YouTube playback.
+  useEffect(() => {
+    if (!player.isPlaying) return;
+    const id = window.setInterval(() => {
+      setTapeCounter((c) => (c + 1) % 10000);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [player.isPlaying]);
+
+  // Drive VU needle dynamically proportional to playback state & volume.
+  useEffect(() => {
+    if (!player.isPlaying || player.isMuted || player.volume === 0) {
+      setVuLevel(0);
+      return;
+    }
+    let step = 0;
+    const id = window.setInterval(() => {
+      step += 0.45;
+      const base = Math.max(18, player.volume * 0.78);
+      const dynamic =
+        Math.sin(step * 2.1) * 14 +
+        Math.cos(step * 3.7) * 9 +
+        Math.sin(step * 5.9) * 5;
+      setVuLevel(Math.max(8, Math.min(92, base + dynamic)));
+    }, 130);
+    return () => window.clearInterval(id);
+  }, [player.isPlaying, player.isMuted, player.volume]);
 
   const filteredAircraft = useMemo(
     () =>
@@ -195,7 +307,7 @@ export function NoradConsole({
     [aircraft, settings.radarRangeNm, settings.radarMinAltFt],
   );
 
-  // Resolve the active radar target: user click first, else closest contact when Auto-Track is ON.
+  // Active radar contact: clicked blip first, else closest contact when Auto-Track is ON.
   const selectedAircraft = useMemo(() => {
     if (manualHex) {
       const match = filteredAircraft.find((a) => a.hex === manualHex);
@@ -207,7 +319,6 @@ export function NoradConsole({
     return null;
   }, [manualHex, filteredAircraft, settings.autoTrack]);
 
-  // Small radar corner dials track selected contact (or SLEIGH-01 when airborne without selection).
   const activeAzimuthDeg =
     selectedAircraft?.bearingDeg ??
     (mission.phase === 'airborne' ? mission.sleigh.bearingFromUserDeg : 0);
@@ -222,11 +333,14 @@ export function NoradConsole({
   const clockStr = formatClockHhMmSs(now, settings.clockMode);
   const missionTimer = formatMissionTimer(mission);
 
-  // Snap saved radarGain to nearest knob detent for visual alignment.
   const closestGain = GAIN_OPTIONS.reduce((best, opt) =>
     Math.abs(opt.value - settings.radarGain) < Math.abs(best.value - settings.radarGain)
       ? opt
       : best,
+  ).value;
+
+  const closestVolume = VOLUME_OPTIONS.reduce((best, opt) =>
+    Math.abs(opt.value - player.volume) < Math.abs(best.value - player.volume) ? opt : best,
   ).value;
 
   const windKt = weather ? Math.round(weather.windSpeedKt) : null;
@@ -261,420 +375,800 @@ export function NoradConsole({
       } • ${selectedAircraft.distanceNm.toFixed(1)} NM`
     : 'NO CONTACT LOCK';
 
+  const handleStopTape = () => {
+    if (player.isPlaying) {
+      player.togglePlay();
+    }
+    setTapeCounter(0);
+  };
+
+  const localSolarHour =
+    (now.getUTCHours() + now.getUTCMinutes() / 60 + settings.lon / 15 + 24) % 24;
+  const sectorDaylight = localSolarHour >= 6 && localSolarHour < 18;
+
+  // 3 columns x 6 rows = 18 real translucent Apollo annunciator lenses.
+  const matrixTiles: readonly MatrixTileSpec[] = [
+    {
+      id: 'noradnet',
+      line1: 'NORAD',
+      line2: 'NET OK',
+      tone: 'green',
+    },
+    {
+      id: 'solar',
+      line1: 'SECTOR',
+      line2: sectorDaylight ? 'DAYLIGHT' : 'NIGHT',
+      tone: sectorDaylight ? 'amber' : 'dim',
+    },
+    {
+      id: 'crtpatina',
+      line1: 'CRT',
+      line2: settings.crtScanlines ? 'PATINA' : 'CLEAN',
+      tone: settings.crtScanlines ? 'amber' : 'dim',
+      onClick: () => onUpdateSettings({ crtScanlines: !settings.crtScanlines }),
+      title: 'Toggle CRT phosphor scanline overlay',
+    },
+    {
+      id: 'adsb',
+      line1: 'ADS-B',
+      line2:
+        flightStatus === 'live'
+          ? 'LIVE'
+          : flightStatus === 'loading'
+            ? 'SYNCING'
+            : flightStatus === 'stale'
+              ? 'STALE'
+              : 'OFFLINE',
+      tone:
+        flightStatus === 'live' ? 'green' : flightStatus === 'error' ? 'red' : 'amber',
+    },
+    {
+      id: 'wx',
+      line1: 'WX',
+      line2:
+        weatherStatus === 'live' ? 'LINK' : weatherStatus === 'loading' ? 'SYNC' : 'OFFLINE',
+      tone: weatherStatus === 'live' ? 'amber' : weatherStatus === 'error' ? 'red' : 'dim',
+    },
+    {
+      id: 'autotrack',
+      line1: 'AUTO',
+      line2: 'TRACK',
+      tone: settings.autoTrack ? 'amber' : 'dim',
+      onClick: () => onUpdateSettings({ autoTrack: !settings.autoTrack }),
+      title: 'Toggle automatic closest radar target lock',
+    },
+    {
+      id: 'sleigh',
+      line1: 'SLEIGH',
+      line2:
+        mission.phase === 'airborne'
+          ? mission.isSimulated
+            ? 'SIM AIR'
+            : 'AIRBORNE'
+          : mission.phase === 'complete'
+            ? 'DONE'
+            : 'STBY',
+      tone: mission.phase === 'airborne' ? 'green' : 'amber',
+    },
+    {
+      id: 'rudolph',
+      line1: 'RUDOLPH',
+      line2: rudolphVerdict.status === 'RUDOLPH REQ' ? 'BEACON' : rudolphVerdict.status,
+      tone:
+        rudolphVerdict.tone === 'red'
+          ? 'red'
+          : rudolphVerdict.tone === 'amber'
+            ? 'amber'
+            : 'dim',
+    },
+    {
+      id: 'tape',
+      line1: 'TAPE',
+      line2: player.isPlaying ? 'ACTIVE' : 'STANDBY',
+      tone: player.isPlaying ? 'amber' : 'dim',
+    },
+    {
+      id: 'inbound',
+      line1: 'INBOUND',
+      line2: 'ALERT',
+      tone: inboundAlert ? 'red' : 'dim',
+      blink: inboundAlert,
+    },
+    {
+      id: 'wall',
+      line1: 'WALL',
+      line2: 'LOCK',
+      tone: settings.wallMode ? 'amber' : 'dim',
+      onClick: () => onUpdateSettings({ wallMode: !settings.wallMode }),
+      title: 'Toggle Wall Monitor Kiosk Mode (W)',
+    },
+    {
+      id: 'fullscreen',
+      line1: 'FULL',
+      line2: 'SCREEN',
+      tone: isFullscreen ? 'amber' : 'dim',
+      onClick: onToggleFullscreen,
+      title: 'Toggle Browser Fullscreen (F)',
+    },
+    {
+      id: 'clockmode',
+      line1: 'CLOCK',
+      line2: settings.clockMode.toUpperCase(),
+      tone: 'amber',
+      onClick: () =>
+        onUpdateSettings({ clockMode: settings.clockMode === 'utc' ? 'local' : 'utc' }),
+      title: 'Switch Nixie timebase between UTC and Local Time',
+    },
+    {
+      id: 'airspace',
+      line1: 'SECTOR',
+      line2: filteredAircraft.length > 0 ? 'TRAFFIC' : 'CLEAR',
+      tone: filteredAircraft.length > 0 ? 'amber' : 'dim',
+    },
+    {
+      id: 'testflight',
+      line1: 'TEST',
+      line2: 'FLIGHT',
+      tone: settings.testFlightEnabled ? 'amber' : 'dim',
+      onClick: () => onUpdateSettings({ testFlightEnabled: !settings.testFlightEnabled }),
+      title: 'Toggle Diagnostics Test Flight simulation',
+    },
+    {
+      id: 'sysgo',
+      line1: 'SYSTEM',
+      line2: flightStatus === 'error' && weatherStatus === 'error' ? 'CHECK' : 'READY',
+      // Bottom-left photo-plate lens is natively pale mint green
+      tone: flightStatus === 'error' && weatherStatus === 'error' ? 'amber' : 'nativeGreen',
+    },
+    {
+      id: 'tempunit',
+      line1: 'UNITS',
+      line2: `DEG °${settings.tempUnit}`,
+      tone: 'dim',
+      onClick: () => onUpdateSettings({ tempUnit: settings.tempUnit === 'F' ? 'C' : 'F' }),
+      title: 'Toggle Fahrenheit / Celsius telemetry units',
+    },
+    {
+      id: 'settings',
+      line1: 'OPEN',
+      line2: 'SETTINGS',
+      tone: 'settings',
+      blink: true,
+      onClick: onOpenSettings,
+      title: 'Open Station Calibration & Settings Drawer (S)',
+    },
+  ];
+
+  const counterStr = String(tapeCounter).padStart(4, '0');
+  const silkStyle: React.CSSProperties = {
+    color: '#111613',
+    mixBlendMode: 'multiply',
+  };
+
   return (
-    <div
-      className="relative w-[1920px] h-[1080px] p-[18px] select-none shrink-0"
-      style={{
-        background: 'linear-gradient(180deg, #687870 0%, #55645c 52%, #44514b 100%)',
-        boxShadow: 'inset 0 2px 3px rgba(255,255,255,0.22), 0 24px 64px rgba(0,0,0,0.85)',
-      }}
-    >
-      {/* Inner 1880x1040 recessed seafoam-sage brushed steel cabinet */}
+    <div className="relative w-[1920px] h-[1080px] select-none overflow-hidden shrink-0">
+      {/* Real studio-lit NORAD-66 hardware photo-plate */}
+      <img
+        src="/textures/norad-station-04-plate.jpg"
+        alt=""
+        draggable={false}
+        className="pointer-events-none select-none absolute inset-0 w-full h-full object-fill"
+      />
+
+      {/* ==================== TOP HEADER STRIP ==================== */}
       <div
-        className="relative w-full h-full border-2 border-[#1f2622] flex flex-col overflow-hidden"
-        style={{
-          backgroundColor: '#98a69e',
-          backgroundImage:
-            "linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.08) 100%), url('/textures/norad-station-04-base.jpg')",
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
+        style={{ ...rectStyle(NORAD_LAYOUT.header.clockLeftLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center font-display text-[13px] font-extrabold tracking-[0.09em] uppercase"
       >
-        {/* TOP HEADER STRIP (Brushed Silver Aluminum, 144px) */}
-        <header
-          className="relative h-[144px] shrink-0 px-7 flex items-center justify-between border-b-2 border-[#1f2622]"
+        {settings.clockMode === 'utc' ? 'UTC TIME:' : 'LOCAL TIME:'}
+      </div>
+
+      <div style={rectStyle(NORAD_LAYOUT.header.clockLeft)}>
+        <NixieDigitsOverlay
+          value={clockStr}
+          onClick={() =>
+            onUpdateSettings({ clockMode: settings.clockMode === 'utc' ? 'local' : 'utc' })
+          }
+          title="Click to switch between UTC and Local Time"
+        />
+      </div>
+
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.header.mainPlaque), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center font-display text-[23px] font-extrabold tracking-[0.06em] uppercase"
+      >
+        NORAD / NASA SANTA TRACKING &amp; TELEMETRY NETWORK • STATION 04
+      </div>
+
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.header.subtitleRow), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center gap-8 font-display text-[17px] font-extrabold tracking-[0.06em] uppercase"
+      >
+        <span>
+          SYSTEM:{' '}
+          <span style={{ color: '#14532d' }}>
+            {flightStatus === 'error' && weatherStatus === 'error' ? 'DEGRADED' : 'OPERATIONAL'}
+          </span>
+        </span>
+        <span>
+          MODE:{' '}
+          <span style={{ color: mission.phase === 'airborne' ? '#14532d' : '#7c2d12' }}>
+            {modeLabel}
+          </span>
+        </span>
+        <span>SECTOR: {settings.locationLabel}</span>
+      </div>
+
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.header.clockRightLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center font-display text-[13px] font-extrabold tracking-[0.09em] uppercase"
+      >
+        {missionTimer.label}
+      </div>
+
+      <div style={rectStyle(NORAD_LAYOUT.header.clockRight)}>
+        <NixieDigitsOverlay value={missionTimer.value} />
+      </div>
+
+      {/* ==================== LEFT BAY: RADAR ==================== */}
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.radar.plaque), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center font-display text-[13px] font-extrabold tracking-[0.09em] uppercase"
+      >
+        RADAR TRACKING • PPI SCOPE
+      </div>
+
+      <div style={circleStyle(NORAD_LAYOUT.radar.azDial)} className="pointer-events-none">
+        <DialNeedleOverlay value={activeAzimuthDeg} min={0} max={360} arcStyle="upper" />
+      </div>
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.radar.azLabel), ...silkStyle }}
+        className="pointer-events-none flex flex-col items-center leading-tight"
+      >
+        <span className="font-display text-[11px] font-extrabold tracking-[0.07em] uppercase">
+          AZIMUTH
+        </span>
+        <span className="font-mono-tech text-[10px] font-bold">
+          {Math.round(activeAzimuthDeg)}°
+        </span>
+      </div>
+
+      <div style={circleStyle(NORAD_LAYOUT.radar.altDial)} className="pointer-events-none">
+        <DialNeedleOverlay
+          value={Math.min(450, Math.max(0, activeAltitudeFl))}
+          min={0}
+          max={450}
+          arcStyle="upper"
+        />
+      </div>
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.radar.altLabel), ...silkStyle }}
+        className="pointer-events-none flex flex-col items-center leading-tight"
+      >
+        <span className="font-display text-[11px] font-extrabold tracking-[0.07em] uppercase">
+          ALTITUDE
+        </span>
+        <span className="font-mono-tech text-[10px] font-bold">
+          FL{String(Math.min(450, Math.max(0, activeAltitudeFl))).padStart(3, '0')}
+        </span>
+      </div>
+
+      <div style={circleStyle(NORAD_LAYOUT.radar.scope)}>
+        <PpiRadarOverlay
+          aircraft={aircraft}
+          selectedHex={selectedAircraft?.hex ?? null}
+          onSelectHex={(hex) => setManualHex(hex)}
+          radarRangeNm={settings.radarRangeNm}
+          radarGain={settings.radarGain}
+          sweepRate={settings.radarSweepRate}
+          minAltFt={settings.radarMinAltFt}
+          mission={mission}
+          flightStatus={flightStatus}
+          flightError={flightError}
+          diameter={NORAD_LAYOUT.radar.scope.r * 2}
+        />
+      </div>
+
+      <div
+        style={rectStyle(NORAD_LAYOUT.radar.contactsPill)}
+        className="pointer-events-none rounded-[3px] bg-[#141a17]/90 border border-[#3a453f] px-3 flex items-center justify-center gap-3 shadow-[0_2px_6px_rgba(0,0,0,0.45)]"
+      >
+        <span className="font-mono-tech text-[11px] font-bold text-[#86efac]">
+          CONTACTS: {filteredAircraft.length}
+        </span>
+        <span className="text-white/25">•</span>
+        <span className="font-mono-tech text-[11px] text-[#ffbe6b]">
+          RANGE: {settings.radarRangeNm} NM
+        </span>
+        <span className="text-white/25">•</span>
+        <span className="font-mono-tech text-[10px] uppercase text-[#cbd5d0]">
+          SRC: {flightSource.toUpperCase()}
+        </span>
+      </div>
+
+      <KnobHotspot
+        circle={NORAD_LAYOUT.radar.knobs.gain}
+        label="GAIN"
+        options={GAIN_OPTIONS}
+        value={closestGain}
+        onChange={(val) => onUpdateSettings({ radarGain: val })}
+        labelY={NORAD_LAYOUT.radar.knobLabelsY}
+        valueY={NORAD_LAYOUT.radar.knobValuesY}
+      />
+      <KnobHotspot
+        circle={NORAD_LAYOUT.radar.knobs.range}
+        label="RANGE (NM)"
+        options={RANGE_OPTIONS}
+        value={settings.radarRangeNm}
+        onChange={(val) => onUpdateSettings({ radarRangeNm: val })}
+        labelY={NORAD_LAYOUT.radar.knobLabelsY}
+        valueY={NORAD_LAYOUT.radar.knobValuesY}
+      />
+      <KnobHotspot
+        circle={NORAD_LAYOUT.radar.knobs.sweep}
+        label="SWEEP RATE"
+        options={SWEEP_OPTIONS}
+        value={settings.radarSweepRate}
+        onChange={(val) => onUpdateSettings({ radarSweepRate: val })}
+        labelY={NORAD_LAYOUT.radar.knobLabelsY}
+        valueY={NORAD_LAYOUT.radar.knobValuesY}
+      />
+      <KnobHotspot
+        circle={NORAD_LAYOUT.radar.knobs.minAlt}
+        label="MIN ALT"
+        options={MIN_ALT_OPTIONS}
+        value={settings.radarMinAltFt}
+        onChange={(val) => onUpdateSettings({ radarMinAltFt: val })}
+        labelY={NORAD_LAYOUT.radar.knobLabelsY}
+        valueY={NORAD_LAYOUT.radar.knobValuesY}
+      />
+
+      {/* ==================== CENTER BAY: MERCATOR & TELEMETRY ==================== */}
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.center.plaque), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center font-display text-[13px] font-extrabold tracking-[0.09em] uppercase"
+      >
+        TELEMETRY &amp; VECTOR DISPLAYS
+      </div>
+
+      <div style={rectStyle(NORAD_LAYOUT.center.mapCrt)}>
+        <MercatorCrtOverlay
+          now={now}
+          mission={mission}
+          settings={settings}
+          radius={NORAD_LAYOUT.center.mapCrt.radius}
+        />
+      </div>
+
+      {/* SLEIGH-01 Digital Telemetry Slot (Always visible) */}
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.center.sleighLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-between px-1 font-display text-[11px] font-extrabold tracking-[0.08em] uppercase"
+      >
+        <span>SLEIGH-01 TELEMETRY</span>
+        <span>{mission.sleigh.progressPct.toFixed(1)}% ROUTE</span>
+      </div>
+      <div
+        style={rectStyle(NORAD_LAYOUT.center.sleighSlot)}
+        className="pointer-events-none px-3.5 flex items-center justify-between"
+      >
+        <span
+          className="font-mono-tech text-[15px] font-bold tracking-wider truncate"
           style={{
-            background:
-              'linear-gradient(180deg, #ced4d1 0%, #b4bcb8 52%, #9ea7a2 100%)',
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -2px 6px rgba(0,0,0,0.2)',
+            color: '#ffbe70',
+            textShadow: '0 0 9px rgba(255, 132, 24, 0.72)',
           }}
         >
-          <SlottedScrew angle={15} className="absolute top-2.5 left-2.5" />
-          <SlottedScrew angle={-35} className="absolute top-2.5 right-2.5" />
-          <SlottedScrew angle={50} className="absolute bottom-2.5 left-2.5" />
-          <SlottedScrew angle={-18} className="absolute bottom-2.5 right-2.5" />
-
-          {/* Left Nixie Clock (Click swaps UTC <-> LOCAL) */}
-          <NixieWindow
-            label={settings.clockMode === 'utc' ? 'UTC TIME:' : 'LOCAL TIME:'}
-            value={clockStr}
-            width={272}
-            height={68}
-            onClick={() =>
-              onUpdateSettings({ clockMode: settings.clockMode === 'utc' ? 'local' : 'utc' })
-            }
-            title="Click to switch between UTC and Local Time"
-          />
-
-          {/* Center Riveted Title Plaque + Live Status Subtitle */}
-          <div className="flex flex-col items-center justify-center gap-2.5">
-            <RivetedPlaque
-              size="lg"
-              text="NORAD / NASA SANTA TRACKING & TELEMETRY NETWORK • STATION 04"
-            />
-            <div className="flex items-center gap-7 font-display text-[17px] font-extrabold tracking-[0.06em] uppercase text-[#171d1a]">
-              <span>
-                SYSTEM:{' '}
-                <span className="text-[#14532d]">
-                  {flightStatus === 'error' && weatherStatus === 'error' ? 'DEGRADED' : 'OPERATIONAL'}
-                </span>
-              </span>
-              <span>
-                MODE:{' '}
-                <span className={mission.phase === 'airborne' ? 'text-[#14532d]' : 'text-[#7c2d12]'}>
-                  {modeLabel}
-                </span>
-              </span>
-              <span>
-                SECTOR: <span className="text-[#161c19]">{settings.locationLabel}</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Right Nixie Countdown / ETA Clock */}
-          <NixieWindow
-            label={missionTimer.label}
-            value={missionTimer.value}
-            width={326}
-            height={68}
-          />
-        </header>
-
-        {/* MAIN 3-COLUMN INSTRUMENT BODY (894px tall) */}
-        <div className="flex-1 min-h-0 grid grid-cols-[606px_490px_780px] gap-[2px] bg-[#1f2622]">
-          {/* LEFT COLUMN: RADAR TRACKING • PPI SCOPE */}
-          <section className="norad-bay relative h-full px-5 pt-3 pb-3 flex flex-col items-center justify-between">
-            <SlottedScrew angle={28} className="absolute top-2.5 left-2.5" />
-            <SlottedScrew angle={-40} className="absolute top-2.5 right-2.5" />
-            <SlottedScrew angle={12} className="absolute bottom-2.5 left-2.5" />
-            <SlottedScrew angle={-64} className="absolute bottom-2.5 right-2.5" />
-
-            <RivetedPlaque text="RADAR TRACKING • PPI SCOPE" />
-
-            {/* Corner small White-Faced Dials flanking the upper shoulders of the PPI Scope */}
-            <div className="relative w-full flex-1 min-h-0 flex flex-col items-center justify-center">
-              <div className="absolute top-1 left-1 z-20">
-                <WhiteFaceDial
-                  label="AZIMUTH"
-                  sublabel={`${Math.round(activeAzimuthDeg)}°`}
-                  value={activeAzimuthDeg}
-                  min={0}
-                  max={360}
-                  ticks={AZIMUTH_TICKS}
-                  size={96}
-                  arcStyle="upper"
-                  unit="DEG"
-                />
-              </div>
-
-              <div className="absolute top-1 right-1 z-20">
-                <WhiteFaceDial
-                  label="ALTITUDE"
-                  sublabel={`FL${String(Math.min(450, Math.max(0, activeAltitudeFl))).padStart(3, '0')}`}
-                  value={Math.min(450, Math.max(0, activeAltitudeFl))}
-                  min={0}
-                  max={450}
-                  ticks={ALT_TICKS}
-                  size={96}
-                  arcStyle="upper"
-                  unit="FL"
-                />
-              </div>
-
-              {/* Oversized center PPI Radar CRT */}
-              <div className="mt-5">
-                <PpiRadarScope
-                  aircraft={aircraft}
-                  selectedHex={selectedAircraft?.hex ?? null}
-                  onSelectHex={(hex) => setManualHex(hex)}
-                  radarRangeNm={settings.radarRangeNm}
-                  radarGain={settings.radarGain}
-                  sweepRate={settings.radarSweepRate}
-                  minAltFt={settings.radarMinAltFt}
-                  mission={mission}
-                  flightStatus={flightStatus}
-                  flightError={flightError}
-                  size={502}
-                />
-              </div>
-
-              {/* Compact Contact Status Strip */}
-              <div className="mt-2.5 px-3 py-1 rounded-[3px] bg-[#141a17]/90 border border-[#3a453f] flex items-center gap-3">
-                <span className="font-mono-tech text-[11px] font-bold text-[#86efac]">
-                  CONTACTS: {filteredAircraft.length}
-                </span>
-                <span className="text-white/25">•</span>
-                <span className="font-mono-tech text-[11px] text-[#ffbe6b]">
-                  RANGE: {settings.radarRangeNm} NM
-                </span>
-                <span className="text-white/25">•</span>
-                <span className="font-mono-tech text-[10px] uppercase text-[#cbd5d0]">
-                  SRC: {flightSource.toUpperCase()}
-                </span>
-              </div>
-            </div>
-
-            {/* Bottom 4 Fluted Radar Control Knobs */}
-            <div className="w-full px-3 pt-1 flex items-end justify-between">
-              <FlutedKnob
-                label="GAIN"
-                size={90}
-                options={GAIN_OPTIONS}
-                value={closestGain}
-                onChange={(val) => onUpdateSettings({ radarGain: val })}
-              />
-              <FlutedKnob
-                label="RANGE (NM)"
-                size={90}
-                options={RANGE_OPTIONS}
-                value={settings.radarRangeNm}
-                onChange={(val) => onUpdateSettings({ radarRangeNm: val })}
-              />
-              <FlutedKnob
-                label="SWEEP RATE"
-                size={90}
-                options={SWEEP_OPTIONS}
-                value={settings.radarSweepRate}
-                onChange={(val) => onUpdateSettings({ radarSweepRate: val })}
-              />
-              <FlutedKnob
-                label="MIN ALT"
-                size={90}
-                options={MIN_ALT_OPTIONS}
-                value={settings.radarMinAltFt}
-                onChange={(val) => onUpdateSettings({ radarMinAltFt: val })}
-              />
-            </div>
-          </section>
-
-          {/* CENTER COLUMN: MERCATOR CRT + TELEMETRY STRIPS + 3 WEATHER DIALS */}
-          <div className="h-full grid grid-rows-[486px_406px] gap-[2px] bg-[#1f2622]">
-            {/* Center Top: Curved 4:3 CRT Mercator World Map */}
-            <section className="norad-bay relative px-4 pt-3 pb-3 flex flex-col items-center justify-between">
-              <SlottedScrew angle={-20} className="absolute top-2.5 left-2.5" />
-              <SlottedScrew angle={45} className="absolute top-2.5 right-2.5" />
-              <SlottedScrew angle={-10} className="absolute bottom-2.5 left-2.5" />
-              <SlottedScrew angle={35} className="absolute bottom-2.5 right-2.5" />
-
-              <RivetedPlaque text="TELEMETRY & VECTOR DISPLAYS" />
-
-              <div className="flex-1 flex items-center justify-center">
-                <MercatorCrtMap now={now} mission={mission} settings={settings} />
-              </div>
-            </section>
-
-            {/* Center Bottom: Dual SLEIGH-01 & TARGET Readouts + 3 Round Weather Dials */}
-            <section className="norad-bay relative px-5 pt-4 pb-3 flex flex-col justify-between">
-              <SlottedScrew angle={25} className="absolute top-2.5 left-2.5" />
-              <SlottedScrew angle={-55} className="absolute top-2.5 right-2.5" />
-              <SlottedScrew angle={15} className="absolute bottom-2.5 left-2.5" />
-              <SlottedScrew angle={-32} className="absolute bottom-2.5 right-2.5" />
-
-              {/* Dual Always-Visible Digital Telemetry Strip Windows */}
-              <div className="space-y-2.5 pt-1">
-                {/* SLEIGH-01 Strip (Always visible) */}
-                <div className="flex items-center justify-between gap-2.5">
-                  <span className="font-display text-[13px] font-extrabold tracking-[0.06em] uppercase text-[#171d1a] w-[86px] shrink-0">
-                    SLEIGH-01:
-                  </span>
-                  <div
-                    className="flex-1 h-[42px] rounded-[4px] bg-[#141716] border border-[#3e4641] p-[3px] flex items-center"
-                    style={{ boxShadow: '0 2px 6px rgba(0,0,0,0.45)' }}
-                  >
-                    <div
-                      className="w-full h-full rounded-[2px] bg-[#0a0705] px-2.5 flex items-center justify-between"
-                      style={{ boxShadow: 'inset 0 3px 8px rgba(0,0,0,0.92)' }}
-                    >
-                      <span
-                        className="font-mono-tech text-[15px] font-bold tracking-wider truncate"
-                        style={{
-                          color: '#ffb766',
-                          textShadow: '0 0 8px rgba(255, 132, 24, 0.55)',
-                        }}
-                      >
-                        {sleighStripText}
-                      </span>
-                      <span className="font-mono-tech text-[10px] font-semibold uppercase text-emerald-300/80 shrink-0 ml-2 max-w-[138px] truncate">
-                        {mission.sleigh.currentCity}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Selected / Closest ADS-B Target Strip (Always visible alongside Sleigh-01) */}
-                <div className="flex items-center justify-between gap-2.5">
-                  <span className="font-display text-[13px] font-extrabold tracking-[0.06em] uppercase text-[#171d1a] w-[86px] shrink-0">
-                    TARGET:
-                  </span>
-                  <div
-                    className="flex-1 h-[42px] rounded-[4px] bg-[#141716] border border-[#3e4641] p-[3px] flex items-center"
-                    style={{ boxShadow: '0 2px 6px rgba(0,0,0,0.45)' }}
-                  >
-                    <div
-                      className="w-full h-full rounded-[2px] bg-[#0a0705] px-2.5 flex items-center justify-between"
-                      style={{ boxShadow: 'inset 0 3px 8px rgba(0,0,0,0.92)' }}
-                    >
-                      <span
-                        className="font-mono-tech text-[15px] font-bold tracking-wider truncate"
-                        style={{
-                          color: selectedAircraft ? '#ffd089' : '#8a6b4a',
-                          textShadow: selectedAircraft
-                            ? '0 0 8px rgba(255, 132, 24, 0.55)'
-                            : 'none',
-                        }}
-                      >
-                        {targetStripText}
-                      </span>
-                      <span className="font-mono-tech text-[10px] font-semibold uppercase text-amber-200/75 shrink-0 ml-2">
-                        {selectedAircraft?.groundSpeedKt !== null &&
-                        selectedAircraft?.groundSpeedKt !== undefined
-                          ? `${selectedAircraft.groundSpeedKt} KT`
-                          : 'STANDBY'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Three White-Faced Round Weather Telemetry Dials */}
-              <div className="flex items-end justify-between px-1 pb-1">
-                <WhiteFaceDial
-                  label="WIND"
-                  sublabel={windKt !== null ? `${windKt} KT` : '-- KT'}
-                  value={windKt !== null ? Math.min(60, Math.max(0, windKt)) : 0}
-                  min={0}
-                  max={60}
-                  ticks={WIND_TICKS}
-                  size={130}
-                  arcStyle="full"
-                  unit="KTS"
-                />
-                <WhiteFaceDial
-                  label="CLOUD"
-                  sublabel={cloudPct !== null ? `${cloudPct}%` : '--%'}
-                  value={cloudPct !== null ? Math.min(100, Math.max(0, cloudPct)) : 0}
-                  min={0}
-                  max={100}
-                  ticks={CLOUD_TICKS}
-                  size={130}
-                  arcStyle="full"
-                  unit="%"
-                />
-                <WhiteFaceDial
-                  label={`TEMP (°${settings.tempUnit})`}
-                  sublabel={weather ? formatTemperature(weather.temperatureC, settings.tempUnit) : `--°${settings.tempUnit}`}
-                  value={tempVal}
-                  min={settings.tempUnit === 'F' ? -20 : -30}
-                  max={settings.tempUnit === 'F' ? 100 : 40}
-                  ticks={settings.tempUnit === 'F' ? TEMP_F_TICKS : TEMP_C_TICKS}
-                  size={130}
-                  arcStyle="full"
-                  unit={`°${settings.tempUnit}`}
-                />
-              </div>
-            </section>
-          </div>
-
-          {/* RIGHT COLUMN: TAPE RECORDER BAY + ANNUNCIATOR MATRIX + SCOPE + SPEAKER */}
-          <div className="h-full grid grid-rows-[396px_496px] gap-[2px] bg-[#1f2622]">
-            {/* Right Top: Signal Recording & Comms Tape Deck */}
-            <TapeRecorderBay player={player} onOpenSettings={onOpenSettings} />
-
-            {/* Right Bottom: 3x4 Annunciator Matrix + Waveform/Speaker Rack */}
-            <div className="h-full grid grid-cols-[424px_354px] gap-[2px] bg-[#1f2622]">
-              <AnnunciatorMatrix
-                flightStatus={flightStatus}
-                weatherStatus={weatherStatus}
-                autoTrack={settings.autoTrack}
-                onToggleAutoTrack={() => onUpdateSettings({ autoTrack: !settings.autoTrack })}
-                phase={mission.phase}
-                isSimulated={mission.isSimulated}
-                rudolphVerdict={rudolphVerdict}
-                tapePlaying={player.isPlaying}
-                inboundAlert={inboundAlert}
-                wallMode={settings.wallMode}
-                onToggleWallMode={() => onUpdateSettings({ wallMode: !settings.wallMode })}
-                isFullscreen={isFullscreen}
-                onToggleFullscreen={onToggleFullscreen}
-                testFlightEnabled={settings.testFlightEnabled}
-                onToggleTestFlight={() =>
-                  onUpdateSettings({ testFlightEnabled: !settings.testFlightEnabled })
-                }
-                onOpenSettings={onOpenSettings}
-              />
-
-              {/* Lower-Right Split: Oscilloscope + Readout Tiles / Audio Monitor Speaker */}
-              <div className="h-full grid grid-rows-[238px_256px] gap-[2px] bg-[#1f2622]">
-                {/* Top: Waveform CRT + 2x2 Recessed Status Grid */}
-                <section className="norad-bay relative px-3.5 py-3 flex items-center justify-between gap-2.5">
-                  <SlottedScrew angle={38} className="absolute top-2 left-2" />
-                  <SlottedScrew angle={-22} className="absolute top-2 right-2" />
-                  <SlottedScrew angle={-48} className="absolute bottom-2 left-2" />
-                  <SlottedScrew angle={16} className="absolute bottom-2 right-2" />
-
-                  <div className="flex flex-col items-center gap-1">
-                    <WaveformScope
-                      isPlaying={player.isPlaying}
-                      isMuted={player.isMuted}
-                      volume={player.volume}
-                    />
-                    <span className="font-display text-[9.5px] font-extrabold tracking-[0.09em] uppercase text-[#171d1a]">
-                      AUDIO WAVEFORM CRT
-                    </span>
-                  </div>
-
-                  {/* 2x2 Recessed Status Plaques echoing the reference console */}
-                  <div
-                    className="flex-1 h-[162px] rounded-[4px] bg-[#212623] border border-[#3d4540] p-[5px] grid grid-cols-2 grid-rows-2 gap-[5px]"
-                    style={{ boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.85)' }}
-                  >
-                    {[
-                      {
-                        label: 'DECK',
-                        val: player.isPlaying ? 'PLAY' : player.playlistId ? 'CUED' : 'IDLE',
-                      },
-                      { label: 'VOL', val: `${player.volume}%` },
-                      { label: 'SHUF', val: player.isShuffled ? 'ON' : 'OFF' },
-                      { label: 'YT LINK', val: player.playlistId ? 'LOCK' : 'NONE' },
-                    ].map((cell) => (
-                      <div
-                        key={cell.label}
-                        className="rounded-[2px] border border-black/75 flex flex-col items-center justify-center px-1 text-center"
-                        style={{
-                          background:
-                            'linear-gradient(180deg, #b8bfbb 0%, #8f9893 100%)',
-                          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45)',
-                        }}
-                      >
-                        <span className="font-display text-[8.5px] font-extrabold tracking-wider text-[#262d29]">
-                          {cell.label}
-                        </span>
-                        <span className="font-mono-tech text-[11px] font-bold text-[#0f1512]">
-                          {cell.val}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-
-                {/* Bottom: Perforated Chrome Audio Monitor Speaker Grille */}
-                <section className="norad-bay relative">
-                  <SlottedScrew angle={10} className="absolute top-2 left-2" />
-                  <SlottedScrew angle={-54} className="absolute top-2 right-2" />
-                  <SlottedScrew angle={42} className="absolute bottom-2 left-2" />
-                  <SlottedScrew angle={-15} className="absolute bottom-2 right-2" />
-
-                  <SpeakerGrille
-                    isMuted={player.isMuted}
-                    isPlaying={player.isPlaying}
-                    onToggleMute={player.toggleMute}
-                  />
-                </section>
-              </div>
-            </div>
-          </div>
-        </div>
+          {sleighStripText}
+        </span>
+        <span className="font-mono-tech text-[11px] font-semibold uppercase text-emerald-300/90 shrink-0 ml-2 max-w-[145px] truncate">
+          {mission.sleigh.currentCity}
+        </span>
       </div>
+
+      {/* TARGET Digital Telemetry Slot (Always visible alongside SLEIGH-01) */}
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.center.targetLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-between px-1 font-display text-[11px] font-extrabold tracking-[0.08em] uppercase"
+      >
+        <span>RADAR TARGET LOCK</span>
+        <span>{settings.autoTrack ? 'AUTO-TRACK' : 'MANUAL'}</span>
+      </div>
+      <div
+        style={rectStyle(NORAD_LAYOUT.center.targetSlot)}
+        className="pointer-events-none px-3.5 flex items-center justify-between"
+      >
+        <span
+          className="font-mono-tech text-[15px] font-bold tracking-wider truncate"
+          style={{
+            color: selectedAircraft ? '#ffd48e' : '#9c7852',
+            textShadow: selectedAircraft ? '0 0 9px rgba(255, 132, 24, 0.72)' : 'none',
+          }}
+        >
+          {targetStripText}
+        </span>
+        <span className="font-mono-tech text-[11px] font-semibold uppercase text-amber-200/85 shrink-0 ml-2">
+          {selectedAircraft?.groundSpeedKt !== null &&
+          selectedAircraft?.groundSpeedKt !== undefined
+            ? `${selectedAircraft.groundSpeedKt} KT`
+            : 'STANDBY'}
+        </span>
+      </div>
+
+      {/* Center Weather Dial Needles & Captions */}
+      <div style={circleStyle(NORAD_LAYOUT.center.windDial)} className="pointer-events-none">
+        <DialNeedleOverlay
+          value={windKt !== null ? Math.min(60, Math.max(0, windKt)) : 0}
+          min={0}
+          max={60}
+          arcStyle="full"
+        />
+      </div>
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.center.windLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center gap-1.5 leading-none whitespace-nowrap"
+      >
+        <span className="font-display text-[11px] font-extrabold tracking-[0.06em] uppercase">
+          WIND:
+        </span>
+        <span className="font-mono-tech text-[11px] font-bold">
+          {windKt !== null ? `${windKt} KT` : '-- KT'}
+        </span>
+      </div>
+
+      <div style={circleStyle(NORAD_LAYOUT.center.cloudDial)} className="pointer-events-none">
+        <DialNeedleOverlay
+          value={cloudPct !== null ? Math.min(100, Math.max(0, cloudPct)) : 0}
+          min={0}
+          max={100}
+          arcStyle="full"
+        />
+      </div>
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.center.cloudLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center gap-1.5 leading-none whitespace-nowrap"
+      >
+        <span className="font-display text-[11px] font-extrabold tracking-[0.06em] uppercase">
+          CLOUD:
+        </span>
+        <span className="font-mono-tech text-[11px] font-bold">
+          {cloudPct !== null ? `${cloudPct}%` : '--%'}
+        </span>
+      </div>
+
+      <div style={circleStyle(NORAD_LAYOUT.center.tempDial)} className="pointer-events-none">
+        <DialNeedleOverlay
+          value={tempVal}
+          min={settings.tempUnit === 'F' ? -20 : -30}
+          max={settings.tempUnit === 'F' ? 100 : 40}
+          arcStyle="full"
+        />
+      </div>
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.center.tempLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center gap-1.5 leading-none whitespace-nowrap"
+      >
+        <span className="font-display text-[11px] font-extrabold tracking-[0.06em] uppercase">
+          TEMP:
+        </span>
+        <span className="font-mono-tech text-[11px] font-bold">
+          {weather
+            ? formatTemperature(weather.temperatureC, settings.tempUnit)
+            : `--°${settings.tempUnit}`}
+        </span>
+      </div>
+
+      {/* ==================== RIGHT BAY: TAPE DECK ==================== */}
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.tape.plaque), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center font-display text-[13px] font-extrabold tracking-[0.09em] uppercase"
+      >
+        SIGNAL RECORDING &amp; COMMS
+      </div>
+
+      {/* Twin spinning photorealistic 3-window aluminum tape reels */}
+      <img
+        src="/textures/norad-reel.png"
+        alt=""
+        draggable={false}
+        style={{
+          ...circleStyle(NORAD_LAYOUT.tape.reelLeft),
+          filter: 'drop-shadow(0 8px 13px rgba(0,0,0,0.48))',
+        }}
+        className={`pointer-events-none select-none ${player.isPlaying ? 'animate-reel-spin' : ''}`}
+      />
+      <img
+        src="/textures/norad-reel.png"
+        alt=""
+        draggable={false}
+        style={{
+          ...circleStyle(NORAD_LAYOUT.tape.reelRight),
+          filter: 'drop-shadow(0 8px 13px rgba(0,0,0,0.48))',
+        }}
+        className={`pointer-events-none select-none ${player.isPlaying ? 'animate-reel-spin' : ''}`}
+      />
+
+      {/* 4-digit mechanical tape counter overlay */}
+      <div
+        style={rectStyle(NORAD_LAYOUT.tape.counterSlot)}
+        className="pointer-events-none flex items-center justify-between px-[5px]"
+      >
+        {counterStr.split('').map((d, i) => (
+          <span
+            key={i}
+            className="font-mono-tech text-[11px] font-bold text-[#f1f5f3] leading-none"
+          >
+            {d}
+          </span>
+        ))}
+      </div>
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.tape.counterLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center font-display text-[9px] font-extrabold tracking-[0.08em] uppercase"
+      >
+        TAPE COUNT
+      </div>
+
+      {/* 5 Piano Key Interactive Hotspots */}
+      {[
+        { id: 'prev', label: 'PREV', onClick: player.prev, active: false, red: false },
+        { id: 'next', label: 'NEXT', onClick: player.next, active: false, red: false },
+        {
+          id: 'play',
+          label: player.isPlaying ? 'PAUS' : 'PLAY',
+          onClick: player.togglePlay,
+          active: player.isPlaying,
+          red: false,
+        },
+        { id: 'stop', label: 'STOP', onClick: handleStopTape, active: !player.isPlaying, red: false },
+        {
+          id: 'shuf',
+          label: 'SHUF',
+          onClick: player.toggleShuffle,
+          active: player.isShuffled,
+          red: true,
+        },
+      ].map((key, idx) => {
+        const disabled = !player.playlistId && key.id !== 'shuf';
+        return (
+          <button
+            key={key.id}
+            type="button"
+            disabled={disabled}
+            onClick={key.onClick}
+            title={key.label}
+            style={rectStyle(NORAD_LAYOUT.tape.pianoKeys[idx])}
+            className={`rounded-[2px] flex items-center justify-center font-display text-[7.5px] font-extrabold tracking-tight uppercase cursor-pointer disabled:opacity-55 transition-colors ${
+              key.active ? 'bg-black/15' : 'hover:bg-black/10'
+            }`}
+          >
+            <span
+              style={
+                key.red
+                  ? { color: '#fff1f2', textShadow: '0 1px 1px rgba(0,0,0,0.65)' }
+                  : silkStyle
+              }
+            >
+              {key.label}
+            </span>
+          </button>
+        );
+      })}
+
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.tape.headLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center font-display text-[9px] font-extrabold tracking-[0.09em] uppercase"
+      >
+        MAGNETIC HEADS
+      </div>
+
+      {/* Tape Volume Knob Hotspot */}
+      <KnobHotspot
+        circle={NORAD_LAYOUT.tape.volumeKnob}
+        label="VOLUME"
+        options={VOLUME_OPTIONS}
+        value={closestVolume}
+        onChange={(vol) => player.setVolume(vol)}
+        labelY={NORAD_LAYOUT.tape.volumeLabel.y}
+        valueY={NORAD_LAYOUT.tape.volumeKnob.cy + NORAD_LAYOUT.tape.volumeKnob.r + 7}
+      />
+
+      {/* Now Playing Dark Slot */}
+      <button
+        type="button"
+        onClick={onOpenSettings}
+        title={player.trackTitle}
+        style={rectStyle(NORAD_LAYOUT.tape.nowPlayingSlot)}
+        className="px-2 flex items-center overflow-hidden cursor-pointer"
+      >
+        <span
+          className="font-mono-tech text-[9.5px] font-bold truncate"
+          style={{
+            color: player.error ? '#fca5a5' : player.playlistId ? '#ffca7a' : '#9fe3b4',
+          }}
+        >
+          {player.error
+            ? player.error
+            : player.playlistId
+              ? player.trackTitle
+              : 'SET YT PLAYLIST'}
+        </span>
+      </button>
+
+      {/* VU Needle Overlay over the photographic warm-cream VU face */}
+      <div style={rectStyle(NORAD_LAYOUT.tape.vuMeter)}>
+        <VuNeedleOverlay value={vuLevel} muted={player.isMuted} />
+      </div>
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.tape.vuLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center font-display text-[9.5px] font-extrabold tracking-[0.08em] uppercase"
+      >
+        OUTPUT LEVEL (VU)
+      </div>
+
+      {/* ==================== RIGHT BAY: 3x6 ANNUNCIATOR MATRIX ==================== */}
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.matrix.plaque), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center font-display text-[13px] font-extrabold tracking-[0.09em] uppercase"
+      >
+        STATUS &amp; ANNUNCIATOR MATRIX
+      </div>
+
+      {matrixTiles.map((tile, idx) => {
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
+        const x = NORAD_LAYOUT.matrix.colXs[col];
+        const y = NORAD_LAYOUT.matrix.rowYs[row];
+        const w = NORAD_LAYOUT.matrix.cellW;
+        const h = NORAD_LAYOUT.matrix.rowHs[row];
+        const clickable = Boolean(tile.onClick);
+        const Tag = clickable ? 'button' : 'div';
+
+        let overlayStyle: React.CSSProperties = {};
+        if (tile.tone === 'dim') {
+          overlayStyle = { backgroundColor: 'rgba(18, 16, 12, 0.34)' };
+        } else if (tile.tone === 'green') {
+          overlayStyle = {
+            backgroundColor: 'rgba(110, 231, 145, 0.45)',
+            boxShadow: 'inset 0 0 12px rgba(220, 252, 231, 0.5), 0 0 10px rgba(74, 222, 128, 0.55)',
+          };
+        } else if (tile.tone === 'red') {
+          overlayStyle = {
+            backgroundColor: 'rgba(239, 68, 68, 0.52)',
+            boxShadow: 'inset 0 0 12px rgba(254, 202, 202, 0.48), 0 0 10px rgba(239, 68, 68, 0.6)',
+          };
+        }
+
+        return (
+          <Tag
+            key={tile.id}
+            {...(clickable
+              ? { type: 'button' as const, onClick: tile.onClick, title: tile.title }
+              : { title: tile.title })}
+            style={{
+              position: 'absolute',
+              left: x,
+              top: y,
+              width: w,
+              height: h,
+              borderRadius: 2,
+              ...overlayStyle,
+            }}
+            className={`flex flex-col items-center justify-center px-1 text-center ${
+              clickable ? 'cursor-pointer hover:brightness-105 active:translate-y-[1px]' : ''
+            } ${tile.blink ? 'animate-annunciator-blink' : ''}`}
+          >
+            <span
+              className="font-display text-[11px] font-extrabold tracking-[0.04em] uppercase leading-[1.08]"
+              style={{
+                color: '#0e110d',
+                mixBlendMode: 'multiply',
+              }}
+            >
+              {tile.line1}
+            </span>
+            <span
+              className="font-display text-[11px] font-extrabold tracking-[0.04em] uppercase leading-[1.08]"
+              style={{
+                color: '#0e110d',
+                mixBlendMode: 'multiply',
+              }}
+            >
+              {tile.line2}
+            </span>
+          </Tag>
+        );
+      })}
+
+      {/* ==================== RIGHT BAY: SCOPE, CAPS & SPEAKER ==================== */}
+      <div style={rectStyle(NORAD_LAYOUT.aux.scopeCrt)}>
+        <WaveformOverlay
+          isPlaying={player.isPlaying}
+          isMuted={player.isMuted}
+          volume={player.volume}
+          width={NORAD_LAYOUT.aux.scopeCrt.w}
+          height={NORAD_LAYOUT.aux.scopeCrt.h}
+          radius={NORAD_LAYOUT.aux.scopeCrt.radius}
+        />
+      </div>
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.aux.scopeLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center font-display text-[9.5px] font-extrabold tracking-[0.08em] uppercase"
+      >
+        AUDIO WAVEFORM CRT
+      </div>
+
+      {/* 6 Brushed-Metal Status Caps */}
+      {[
+        { label: 'DECK', val: player.isPlaying ? 'PLAY' : player.playlistId ? 'CUED' : 'IDLE' },
+        { label: 'VOL', val: `${player.volume}%` },
+        { label: 'SHUF', val: player.isShuffled ? 'ON' : 'OFF' },
+        { label: 'LINK', val: player.playlistId ? 'LOCK' : 'NONE' },
+        { label: 'RANGE', val: `${settings.radarRangeNm}` },
+        { label: 'SIM', val: mission.isSimulated ? 'ON' : 'OFF' },
+      ].map((cap, i) => (
+        <div
+          key={cap.label}
+          style={{ ...rectStyle(NORAD_LAYOUT.aux.statusCaps[i]), ...silkStyle }}
+          className="pointer-events-none flex flex-col items-center justify-center leading-tight"
+        >
+          <span className="font-display text-[7px] font-extrabold tracking-wider">
+            {cap.label}
+          </span>
+          <span className="font-mono-tech text-[9.5px] font-bold">{cap.val}</span>
+        </div>
+      ))}
+
+      {/* Speaker Label & Mute Toggle Switch + Jewel Lamp */}
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.aux.speakerLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center font-display text-[11px] font-extrabold tracking-[0.09em] uppercase"
+      >
+        AUDIO MONITOR
+      </div>
+
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.aux.muteTopLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center font-display text-[9px] font-extrabold tracking-[0.08em]"
+      >
+        ON
+      </div>
+      <button
+        type="button"
+        onClick={player.toggleMute}
+        role="switch"
+        aria-checked={!player.isMuted}
+        aria-label={player.isMuted ? 'Unmute Audio Monitor' : 'Mute Audio Monitor'}
+        title={player.isMuted ? 'Click to Unmute Audio Monitor' : 'Click to Mute Audio Monitor'}
+        style={rectStyle(NORAD_LAYOUT.aux.muteSwitch)}
+        className="cursor-pointer rounded-[4px] hover:bg-white/10"
+      />
+      <div
+        style={{ ...rectStyle(NORAD_LAYOUT.aux.muteBottomLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-center font-display text-[9px] font-extrabold tracking-[0.08em]"
+      >
+        MUTE
+      </div>
+
+      {/* Jewel indicator glow over the real glass jewel lens */}
+      <div
+        aria-hidden="true"
+        style={{
+          ...circleStyle(NORAD_LAYOUT.aux.muteLamp),
+          background: player.isMuted
+            ? 'radial-gradient(circle, rgba(254, 160, 160, 0.9) 0%, rgba(239, 68, 68, 0.85) 55%, transparent 100%)'
+            : player.isPlaying
+              ? 'radial-gradient(circle, rgba(167, 243, 208, 0.95) 0%, rgba(34, 197, 94, 0.85) 55%, transparent 100%)'
+              : 'radial-gradient(circle, rgba(253, 230, 138, 0.78) 0%, rgba(245, 158, 11, 0.72) 55%, transparent 100%)',
+          boxShadow: player.isMuted
+            ? '0 0 10px rgba(239, 68, 68, 0.9)'
+            : player.isPlaying
+              ? '0 0 10px rgba(34, 197, 94, 0.9)'
+              : '0 0 8px rgba(245, 158, 11, 0.65)',
+          mixBlendMode: 'screen',
+        }}
+        className="pointer-events-none rounded-full"
+      />
     </div>
   );
 }
