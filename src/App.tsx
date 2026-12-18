@@ -154,6 +154,7 @@ export function App() {
         <TopConsoleBar
           activeScreen={activeScreen}
           onSelectScreen={setActiveScreen}
+          theme={settings.theme}
           phase={mission.phase}
           isSimulated={mission.isSimulated}
           now={now}
@@ -213,7 +214,12 @@ export function App() {
           )}
 
           {activeScreen === 'global' && (
-            <GlobalPathScreen now={now} mission={mission} settings={settings} />
+            <GlobalPathScreen
+              now={now}
+              mission={mission}
+              settings={settings}
+              theme={settings.theme}
+            />
           )}
 
           {activeScreen === 'reindeer' && (
@@ -223,12 +229,13 @@ export function App() {
           {activeScreen === 'tapedeck' && (
             <TapeDeckScreen
               player={player}
+              theme={settings.theme}
               onOpenSettings={() => setSettingsOpen(true)}
             />
           )}
         </main>
 
-        {settings.showTeletype && (
+        {settings.showTeletype && settings.theme !== 'cozy-north-pole' && (
           <TeletypeStrip events={events} chromeHidden={wall.chromeHidden} />
         )}
       </div>

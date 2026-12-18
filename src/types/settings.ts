@@ -99,13 +99,13 @@ export const THEME_META: Record<
   },
   'modern-mission': {
     name: 'Modern Mission Control',
-    subtitle: 'Sleek Aerospace Glass & Cyan Telemetry',
-    swatchColors: ['#0D1526', '#38BDF8', '#E2E8F0'],
+    subtitle: 'Pitch-Black Aerospace Telemetry & Cyan Flight Deck',
+    swatchColors: ['#000000', '#1EC8F4', '#FF8C24'],
   },
   'cozy-north-pole': {
     name: 'Cozy North Pole',
-    subtitle: 'Warm Walnut, Brass & Holiday Amber',
-    swatchColors: ['#2B1911', '#D4A24C', '#EF4444'],
+    subtitle: 'Oiled Walnut Console, Brass Dials & Vinyl Turntable',
+    swatchColors: ['#3d2112', '#c89b3c', '#f2e2bc'],
   },
   'silent-night-tech': {
     name: 'Silent Night Tech',

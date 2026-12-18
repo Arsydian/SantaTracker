@@ -1,19 +1,23 @@
 /**
- * Screen 05: NORAD-66 Secure Comms Open-Reel Magnetic Tape Deck (Model RT-66).
- * Features giant 1960s 10.5-inch NAB metal reels on a brushed-aluminum deck faceplate,
- * visible tape threading through guide rollers, capstan, pinch roller, and 3-head bridge,
- * photorealistic TEAC stereo VU meters on the right, and mechanical transport controls.
+ * Screen 05: Theme-authentic Audio Deck.
+ * - `norad-66`: 1960s 10.5-inch Open-Reel Magnetic Tape Deck (Model RT-66) + TEAC VU Meters
+ * - `cozy-north-pole`: 1940s/50s Walnut & Brass Vinyl Turntable (Model NP-48) + Valve Amp
+ * - `modern-mission` / `silent-night-tech`: Sleek Digital Audio Spectrum Stream
  */
 
 import { useEffect, useState } from 'react';
+import { ModernAudioPlayer } from '../components/audio/ModernAudioPlayer';
+import { VinylTurntable } from '../components/audio/VinylTurntable';
 import { ConsolePanel } from '../components/hardware/ConsolePanel';
 import { CrtScreen } from '../components/hardware/CrtScreen';
 import { JewelLamp } from '../components/hardware/JewelLamp';
 import { VuMeter } from '../components/hardware/VuMeter';
 import type { UseYouTubePlayerReturn } from '../hooks/useYouTubePlayer';
+import type { ThemeId } from '../types/settings';
 
 interface TapeDeckScreenProps {
   player: UseYouTubePlayerReturn;
+  theme: ThemeId;
   onOpenSettings: () => void;
 }
 
@@ -32,13 +36,10 @@ function OpenReel10Inch({
 }) {
   return (
     <div className="relative w-[clamp(10rem,18vw,22rem)] h-[clamp(10rem,18vw,22rem)] flex items-center justify-center shrink-0">
-      {/* Recessed reel platter dish */}
       <div
         className="absolute inset-0 rounded-full border border-white/15 bg-black/75"
         style={{ boxShadow: 'inset 0 10px 24px rgba(0,0,0,0.92), 0 2px 6px rgba(255,255,255,0.08)' }}
       />
-
-      {/* Dark brown/black magnetic tape pack behind flange */}
       <div
         className="absolute rounded-full border border-amber-950/60"
         style={{
@@ -49,8 +50,6 @@ function OpenReel10Inch({
           boxShadow: 'inset 0 0 14px rgba(0,0,0,0.85)',
         }}
       />
-
-      {/* Rotating 10.5" precision brushed-aluminum NAB flange */}
       <svg
         viewBox="0 0 200 200"
         className={`relative z-10 w-[94%] h-[94%] drop-shadow-[0_6px_12px_rgba(0,0,0,0.75)] ${
@@ -77,8 +76,6 @@ function OpenReel10Inch({
             <circle cx="100" cy="100" r="14" fill="black" />
           </mask>
         </defs>
-
-        {/* Outer metallic flange with 3 classic NAB windows */}
         <circle
           cx="100"
           cy="100"
@@ -86,14 +83,9 @@ function OpenReel10Inch({
           fill={`url(#nabMetal-${side})`}
           mask={`url(#nabCutouts-${side})`}
         />
-        {/* Rim & inner flange bevels */}
         <circle cx="100" cy="100" r="95.5" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="1" />
         <circle cx="100" cy="100" r="93" fill="none" stroke="rgba(0,0,0,0.45)" strokeWidth="1" />
-
-        {/* Concentric brushed aluminum sheen rings */}
         <circle cx="100" cy="100" r="56" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="0.8" />
-
-        {/* 6 flange assembly rivets */}
         {[30, 90, 150, 210, 270, 330].map((deg) => {
           const rad = ((deg + (side === 'R' ? 28 : 0)) * Math.PI) / 180;
           return (
@@ -108,8 +100,6 @@ function OpenReel10Inch({
             />
           );
         })}
-
-        {/* Machined 3-ear NAB locking hub adapter */}
         <circle cx="100" cy="100" r="32" fill="#18181b" stroke="#9ca3af" strokeWidth="1.5" />
         <circle cx="100" cy="100" r="26" fill="#27272a" stroke="#52525b" strokeWidth="1" />
         {[0, 120, 240].map((deg) => (
@@ -126,7 +116,6 @@ function OpenReel10Inch({
             />
           </g>
         ))}
-        {/* Center steel spindle */}
         <circle cx="100" cy="100" r="10" fill="#e4e4e7" stroke="#18181b" strokeWidth="1.5" />
         <circle cx="100" cy="100" r="4" fill="#52525b" />
       </svg>
@@ -139,17 +128,16 @@ function OpenReel10Inch({
 }
 
 /**
- * Renders the Model RT-66 Open-Reel Magnetic Tape Deck screen.
+ * Renders the theme-appropriate audio screen (Turntable, Digital Stream, or RT-66 Open-Reel).
  */
-export function TapeDeckScreen({ player, onOpenSettings }: TapeDeckScreenProps) {
+export function TapeDeckScreen({ player, theme, onOpenSettings }: TapeDeckScreenProps) {
   const [vuLevel, setVuLevel] = useState<{ left: number; right: number }>({
     left: 0,
     right: 0,
   });
 
-  // Lively organic stereo VU meter needle movement with realistic occasional peak flashes (>74).
   useEffect(() => {
-    if (!player.isPlaying || player.isMuted) {
+    if (theme !== 'norad-66' || !player.isPlaying || player.isMuted) {
       setVuLevel({ left: 0, right: 0 });
       return;
     }
@@ -169,13 +157,21 @@ export function TapeDeckScreen({ player, onOpenSettings }: TapeDeckScreenProps) 
     }, 140);
 
     return () => window.clearInterval(id);
-  }, [player.isPlaying, player.isMuted, player.volume]);
+  }, [theme, player.isPlaying, player.isMuted, player.volume]);
+
+  if (theme === 'cozy-north-pole') {
+    return <VinylTurntable player={player} onOpenSettings={onOpenSettings} />;
+  }
+
+  if (theme === 'modern-mission' || theme === 'silent-night-tech') {
+    return <ModernAudioPlayer player={player} theme={theme} onOpenSettings={onOpenSettings} />;
+  }
 
   const spinning = player.isPlaying && !player.isBuffering;
 
   return (
     <div className="theme-screen-grid animate-screen-in flex-1 min-h-0 grid grid-cols-12 grid-rows-12 gap-3 p-3">
-      {/* Left: Full-Height Model RT-66 10.5" Open-Reel Transport Machine (Cols 1-8, Rows 1-12) */}
+      {/* Left: Full-Height Model RT-66 10.5" Open-Reel Transport Machine */}
       <ConsolePanel
         title="SECURE COMMS MAGNETIC TAPE DECK • MODEL RT-66"
         subtitle={
@@ -193,13 +189,9 @@ export function TapeDeckScreen({ player, onOpenSettings }: TapeDeckScreenProps) 
         }
       >
         <div className="flex-1 min-h-0 flex flex-col justify-between gap-2.5">
-          {/* Upper Open-Reel Faceplate with 2 huge 10.5" NAB reels + tape path + 3-head block */}
           <div className="reel-deck-faceplate flex-[1.65] min-h-0 rounded-md border border-white/15 px-5 py-3 flex flex-col justify-between relative overflow-hidden">
-            {/* Twin Giant 10.5" Reels */}
             <div className="flex items-center justify-around gap-4 my-auto z-10">
               <OpenReel10Inch spinning={spinning} side="L" packPct={88} />
-
-              {/* Center Speed / Tension Status Badge */}
               <div className="hidden sm:flex flex-col items-center gap-1.5 px-2">
                 <JewelLamp
                   color={player.isPlaying ? 'green' : 'amber'}
@@ -214,18 +206,15 @@ export function TapeDeckScreen({ player, onOpenSettings }: TapeDeckScreenProps) 
                   STEREO 2-TRK
                 </span>
               </div>
-
               <OpenReel10Inch spinning={spinning} side="R" packPct={72} />
             </div>
 
-            {/* Visible Magnetic Tape Path + Guide Rollers + 3-Head Bridge + Capstan & Pinch Roller */}
             <div className="h-16 sm:h-20 w-full shrink-0 relative">
               <svg
                 viewBox="0 0 640 78"
                 preserveAspectRatio="xMidYMid meet"
                 className="w-full h-full block"
               >
-                {/* Continuous 1/4-inch dark brown-black oxide tape ribbon */}
                 <path
                   d="M 105 4 L 132 52 L 220 52 L 420 52 L 508 52 L 535 4"
                   fill="none"
@@ -240,14 +229,10 @@ export function TapeDeckScreen({ player, onOpenSettings }: TapeDeckScreenProps) 
                   strokeWidth="1"
                   strokeOpacity="0.55"
                 />
-
-                {/* Left Tension Arm & Grooved Steel Guide Roller */}
                 <circle cx="132" cy="52" r="11" fill="#9ca3af" stroke="#1f2937" strokeWidth="2" />
                 <circle cx="132" cy="52" r="4" fill="#374151" />
                 <circle cx="185" cy="56" r="8" fill="#d1d5db" stroke="#1f2937" strokeWidth="1.5" />
                 <circle cx="185" cy="56" r="3" fill="#18181b" />
-
-                {/* Central Brushed-Steel 3-Head Bridge Housing */}
                 <rect
                   x="222"
                   y="24"
@@ -259,7 +244,6 @@ export function TapeDeckScreen({ player, onOpenSettings }: TapeDeckScreenProps) 
                   strokeWidth="1.5"
                 />
                 <rect x="230" y="30" width="180" height="30" rx="2" fill="#18181b" />
-                {/* 3 Magnetic Tape Heads visible in lower window */}
                 <rect x="255" y="45" width="22" height="14" rx="2" fill="#d4d4d8" />
                 <rect x="309" y="45" width="22" height="14" rx="2" fill="#d4d4d8" />
                 <rect x="363" y="45" width="22" height="14" rx="2" fill="#d4d4d8" />
@@ -275,20 +259,15 @@ export function TapeDeckScreen({ player, onOpenSettings }: TapeDeckScreenProps) 
                 >
                   ERASE • RECORD • PLAY
                 </text>
-
-                {/* Capstan Shaft & Black Rubber Pinch Roller */}
                 <circle cx="445" cy="46" r="5" fill="#e5e7eb" stroke="#18181b" strokeWidth="1.2" />
                 <circle cx="445" cy="60" r="12" fill="#111827" stroke="#52525b" strokeWidth="1.8" />
                 <circle cx="445" cy="60" r="4" fill="#9ca3af" />
-
-                {/* Right Steel Guide Roller */}
                 <circle cx="508" cy="52" r="11" fill="#9ca3af" stroke="#1f2937" strokeWidth="2" />
                 <circle cx="508" cy="52" r="4" fill="#374151" />
               </svg>
             </div>
           </div>
 
-          {/* Lower Recessed CRT Readout & Mechanical Transport Control Bank */}
           <div className="flex-1 min-h-0 flex flex-col justify-between gap-2.5">
             <CrtScreen className="p-2.5">
               <div className="flex items-center justify-between gap-3">
@@ -392,7 +371,7 @@ export function TapeDeckScreen({ player, onOpenSettings }: TapeDeckScreenProps) 
         </div>
       </ConsolePanel>
 
-      {/* Right Column (Cols 9-12, Rows 1-12): Authentic Stereo TEAC VU Meters & Gain */}
+      {/* Right Column: Authentic Stereo TEAC VU Meters & Gain */}
       <ConsolePanel
         title="STEREO VU METERS & GAIN"
         subtitle="TEAC PRECISION AUDIO STAGE"

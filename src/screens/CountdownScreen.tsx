@@ -231,6 +231,7 @@ export function CountdownScreen({
               directionDeg={weather?.windDirectionDeg ?? 0}
               cardinal={weather ? cardinalDirection(weather.windDirectionDeg) : '--'}
               gustsKt={weather?.windGustsKt}
+              theme={settings.theme}
               className="h-full"
             />
             <CircularGauge
@@ -243,6 +244,7 @@ export function CountdownScreen({
               sublabel={weather?.weatherLabel ?? 'SYNC'}
               redZoneStart={0.85}
               majorTicks={5}
+              theme={settings.theme}
               className="h-full"
             />
           </div>

@@ -8,7 +8,7 @@ import { handleFlightsRequest } from './routes/flights';
 import { handleWeatherRequest } from './routes/weather';
 import { type HealthApiResponse, jsonResponse, logEvent } from './types';
 
-const SERVICE_VERSION = '0.2.0';
+const SERVICE_VERSION = '0.3.0';
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

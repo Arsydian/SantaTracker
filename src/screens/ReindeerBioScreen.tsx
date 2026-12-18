@@ -379,6 +379,7 @@ export function ReindeerBioScreen({ mission, settings }: ReindeerBioScreenProps)
             readout={`${avgHr} BPM`}
             redZoneStart={0.82}
             majorTicks={7}
+            theme={settings.theme}
             className="w-full max-w-[175px] aspect-square"
           />
           <CircularGauge
@@ -391,6 +392,7 @@ export function ReindeerBioScreen({ mission, settings }: ReindeerBioScreenProps)
             redZoneStart={0.88}
             majorTicks={5}
             needleColor="#ef4444"
+            theme={settings.theme}
             className="w-full max-w-[175px] aspect-square"
           />
         </div>

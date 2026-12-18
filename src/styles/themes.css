@@ -1,33 +1,20 @@
 /**
- * Four visually distinct console themes controlled via `data-theme`:
- * 1. norad-66 (default): Photorealistic 1960s 3D military rackmount steel, olive CRT, TEAC cream VU, teal ECG
- * 2. modern-mission: Sleek obsidian glass cockpit, cyan HUD corner brackets, frameless LED clock tiles
- * 3. cozy-north-pole: Warm walnut woodgrain, double-bevel antique brass frames, parchment dials, split-flap clock
- * 4. silent-night-tech: Antigravity charcoal-obsidian sky, rounded frosted dark glass cards, top snowdrift caps, rime frost corners
+ * Four deeply distinct console themes controlled via `data-theme`:
+ * 1. norad-66 (default): Photorealistic 1960s military brushed gunmetal, olive CRT, Nixie tubes, TEAC VU
+ * 2. modern-mission: Pure SpaceX pitch-black (#000000), 1px hairline cards, cyan vertical bars, orange countdown
+ * 3. cozy-north-pole: Photorealistic aged oiled walnut/mahogany cabinet, antique brass bezels, parchment charts & cream logbook
+ * 4. silent-night-tech: Charcoal-obsidian sky, rounded frosted dark glass cards, wavy snowdrift caps & frost corners
  */
 
 :root,
 [data-theme='norad-66'] {
   --bg-base: #0b0e12;
   --chassis-bg:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 224, 163, 0.09) 0%, transparent 55%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.014) 0px,
-      rgba(255, 255, 255, 0.014) 1px,
-      rgba(0, 0, 0, 0.09) 1px,
-      rgba(0, 0, 0, 0.09) 3px
-    ),
-    repeating-linear-gradient(
-      0deg,
-      rgba(255, 255, 255, 0.024) 0px,
-      rgba(255, 255, 255, 0.024) 1px,
-      rgba(0, 0, 0, 0.09) 1px,
-      rgba(0, 0, 0, 0.09) 2px
-    ),
-    linear-gradient(180deg, #1e252b 0%, #12171c 42%, #0b0e12 100%);
+    radial-gradient(ellipse at 50% 0%, rgba(255, 224, 163, 0.08) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(24, 30, 36, 0.72) 0%, rgba(11, 14, 18, 0.9) 100%),
+    url('/textures/norad-metal.jpg');
 
-  --panel-bg: linear-gradient(180deg, #1d242a 0%, #141a1f 55%, #0e1317 100%);
+  --panel-bg: linear-gradient(180deg, rgba(28, 35, 41, 0.92) 0%, rgba(16, 22, 27, 0.96) 100%);
   --panel-backdrop: none;
   --panel-radius: 6px;
   --panel-border: rgba(255, 255, 255, 0.14);
@@ -57,7 +44,7 @@
   --nixie-socket-display: block;
   --nixie-seam-display: none;
 
-  /* TEAC Warm Cream VU Meter (Tape Deck) */
+  /* TEAC Warm Cream VU Meter */
   --vu-housing: #1a1917;
   --vu-glow-center: #fff5ce;
   --vu-glow-mid: #f2e1ab;
@@ -73,12 +60,20 @@
   --gauge-ink: #d1fae5;
   --gauge-needle: #f59e0b;
 
-  /* Vintage Green Phosphor ECG (Image 2) */
+  /* Vintage Green Phosphor ECG */
   --ecg-bg-center: #1f6e57;
   --ecg-bg-edge: #08241c;
   --ecg-grid: rgba(3, 16, 12, 0.62);
   --ecg-core: #f8fffc;
   --ecg-glow: #22f59e;
+
+  /* Mercator World Map */
+  --map-ocean: #07130f;
+  --map-land: #122920;
+  --map-border: rgba(74, 222, 128, 0.34);
+  --map-coast: rgba(74, 222, 128, 0.6);
+  --map-graticule: rgba(74, 222, 128, 0.14);
+  --map-night: rgba(0, 0, 0, 0.42);
 
   --text-primary: #eef2ed;
   --text-muted: #98a69d;
@@ -93,121 +88,120 @@
   --drawer-bg: rgba(16, 21, 26, 0.97);
 }
 
+/* SpaceX UI Reference: Pure Pitch-Black #000000, Hairline Borders, Cyan | Bar, Orange Launch Clock */
 [data-theme='modern-mission'] {
-  --bg-base: #050811;
+  --bg-base: #000000;
   --chassis-bg:
-    radial-gradient(ellipse at 50% -10%, rgba(56, 189, 248, 0.12) 0%, transparent 55%),
-    radial-gradient(circle, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
-    linear-gradient(180deg, #090f1d 0%, #050912 55%, #03060c 100%);
+    radial-gradient(ellipse at 50% 0%, rgba(30, 200, 244, 0.04) 0%, transparent 50%),
+    linear-gradient(180deg, #000000 0%, #020305 100%);
 
-  --panel-bg: linear-gradient(180deg, rgba(13, 21, 38, 0.88) 0%, rgba(8, 13, 25, 0.92) 100%);
-  --panel-backdrop: blur(12px);
-  --panel-radius: 10px;
-  --panel-border: rgba(56, 189, 248, 0.24);
-  --border-strong: rgba(56, 189, 248, 0.48);
-  --panel-shadow:
-    inset 0 1px 0 rgba(125, 211, 252, 0.16),
-    0 10px 28px rgba(0, 0, 0, 0.55);
+  --panel-bg: #040608;
+  --panel-backdrop: none;
+  --panel-radius: 12px;
+  --panel-border: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(30, 200, 244, 0.55);
+  --panel-shadow: 0 0 0 1px rgba(255, 255, 255, 0.02);
 
-  --crt-bg: #060d1a;
-  --crt-scanline-rgb: 56, 189, 248;
-  --phosphor: #38bdf8;
-  --phosphor-dim: rgba(56, 189, 248, 0.56);
-  --phosphor-glow: rgba(56, 189, 248, 0.35);
+  --crt-bg: #020305;
+  --crt-scanline-rgb: 30, 200, 244;
+  --phosphor: #1ec8f4;
+  --phosphor-dim: rgba(30, 200, 244, 0.55);
+  --phosphor-glow: rgba(30, 200, 244, 0.25);
 
-  --accent: #a78bfa;
-  --accent-soft: rgba(167, 139, 250, 0.18);
+  --accent: #1ec8f4;
+  --accent-soft: rgba(30, 200, 244, 0.15);
   --alert: #fb7185;
-  --info: #22d3ee;
+  --info: #1ec8f4;
 
-  /* Frameless modern digital clock tiles */
-  --nixie-glow: #38bdf8;
-  --nixie-core: #f0f9ff;
-  --nixie-glass: linear-gradient(180deg, rgba(14, 29, 53, 0.9) 0%, rgba(7, 14, 28, 0.96) 100%);
-  --nixie-radius: 8px;
+  /* Flat SpaceX launch countdown typography (no tube boxes) */
+  --nixie-glow: rgba(255, 140, 36, 0.28);
+  --nixie-core: #ff8c24;
+  --nixie-glass: transparent;
+  --nixie-radius: 0px;
   --nixie-socket-display: none;
   --nixie-seam-display: none;
 
-  /* Sleek glass-cockpit VU */
-  --vu-housing: #0b1222;
-  --vu-glow-center: #162642;
-  --vu-glow-mid: #0e192e;
-  --vu-glow-edge: #08101f;
-  --vu-ink: #cbd5e1;
-  --vu-needle: #38bdf8;
+  /* Digital cockpit meters */
+  --vu-housing: #040608;
+  --vu-glow-center: #080c12;
+  --vu-glow-mid: #040608;
+  --vu-glow-edge: #020305;
+  --vu-ink: #e2e8f0;
+  --vu-needle: #1ec8f4;
 
-  /* Aerospace dark round dials */
-  --gauge-flange: #0a1120;
-  --gauge-bezel: #101b32;
-  --gauge-face-center: #0c172b;
-  --gauge-face-edge: #060b16;
-  --gauge-ink: #bae6fd;
-  --gauge-needle: #38bdf8;
+  --gauge-flange: #040608;
+  --gauge-bezel: #0a0f18;
+  --gauge-face-center: #060a10;
+  --gauge-face-edge: #020305;
+  --gauge-ink: #e2e8f0;
+  --gauge-needle: #1ec8f4;
 
-  /* Cyan medical telemetry ECG */
-  --ecg-bg-center: #0c2640;
-  --ecg-bg-edge: #040d1a;
-  --ecg-grid: rgba(56, 189, 248, 0.18);
-  --ecg-core: #f0f9ff;
-  --ecg-glow: #38bdf8;
+  /* SpaceX Black & Electric Cyan ECG */
+  --ecg-bg-center: #04070b;
+  --ecg-bg-edge: #010204;
+  --ecg-grid: rgba(255, 255, 255, 0.06);
+  --ecg-core: #ffffff;
+  --ecg-glow: #1ec8f4;
 
-  --text-primary: #f1f5f9;
-  --text-muted: #94a3b8;
-  --label-plate-bg: rgba(15, 23, 42, 0.95);
-  --label-plate-text: #bae6fd;
+  /* SpaceX Black & Slate Mercator Map */
+  --map-ocean: #000000;
+  --map-land: #11161d;
+  --map-border: #2a3444;
+  --map-coast: #3f4d63;
+  --map-graticule: rgba(255, 255, 255, 0.05);
+  --map-night: rgba(0, 0, 0, 0.55);
 
-  --radar-bg: #050b16;
-  --radar-grid: rgba(56, 189, 248, 0.22);
-  --radar-sweep: 56, 189, 248;
-  --radar-sleigh: #fb7185;
+  --text-primary: #f8fafc;
+  --text-muted: #7c8b9e;
+  --label-plate-bg: rgba(255, 255, 255, 0.05);
+  --label-plate-text: #1ec8f4;
 
-  --drawer-bg: rgba(8, 13, 25, 0.96);
+  --radar-bg: #020305;
+  --radar-grid: rgba(30, 200, 244, 0.18);
+  --radar-sweep: 30, 200, 244;
+  --radar-sleigh: #ff8c24;
+
+  --drawer-bg: rgba(4, 6, 8, 0.97);
 }
 
+/* Cozy North Pole: Real Oiled Walnut Woodgrain Console, Antique Brass Bezels, Parchment Chart & Logbook */
 [data-theme='cozy-north-pole'] {
-  --bg-base: #130906;
+  --bg-base: #1b0e08;
   --chassis-bg:
-    radial-gradient(ellipse at 50% 0%, rgba(245, 196, 105, 0.16) 0%, transparent 55%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 210, 150, 0.022) 0px,
-      rgba(255, 210, 150, 0.022) 2px,
-      rgba(0, 0, 0, 0.14) 2px,
-      rgba(0, 0, 0, 0.14) 7px
-    ),
-    linear-gradient(180deg, #341c12 0%, #21110b 48%, #130905 100%);
+    radial-gradient(ellipse at 50% -5%, rgba(255, 224, 150, 0.22) 0%, transparent 55%),
+    radial-gradient(circle at 50% 50%, transparent 45%, rgba(12, 5, 2, 0.68) 100%),
+    url('/textures/walnut-wood.jpg');
 
-  --panel-bg: linear-gradient(180deg, #27150e 0%, #1c0f0a 65%, #140a06 100%);
+  --panel-bg:
+    linear-gradient(180deg, rgba(44, 24, 14, 0.84) 0%, rgba(26, 13, 7, 0.92) 100%);
   --panel-backdrop: none;
-  --panel-radius: 14px;
-  --panel-border: rgba(212, 162, 76, 0.52);
-  --border-strong: rgba(244, 197, 106, 0.78);
+  --panel-radius: 10px;
+  --panel-border: rgba(200, 155, 60, 0.58);
+  --border-strong: rgba(240, 196, 98, 0.85);
   --panel-shadow:
-    inset 0 0 0 2px rgba(212, 162, 76, 0.22),
-    inset 0 2px 0 rgba(255, 224, 150, 0.25),
-    inset 0 -4px 10px rgba(0, 0, 0, 0.72),
-    0 14px 28px rgba(0, 0, 0, 0.68);
+    inset 0 0 0 1px rgba(255, 226, 150, 0.2),
+    inset 0 2px 10px rgba(0, 0, 0, 0.55),
+    0 14px 28px rgba(0, 0, 0, 0.72);
 
-  --crt-bg: #111c13;
-  --crt-scanline-rgb: 110, 231, 183;
-  --phosphor: #4ade80;
-  --phosphor-dim: rgba(134, 239, 172, 0.58);
-  --phosphor-glow: rgba(74, 222, 128, 0.3);
+  --crt-bg: #0f1c14;
+  --crt-scanline-rgb: 134, 239, 172;
+  --phosphor: #86efac;
+  --phosphor-dim: rgba(134, 239, 172, 0.55);
+  --phosphor-glow: rgba(134, 239, 172, 0.25);
 
-  --accent: #f4b942;
-  --accent-soft: rgba(244, 185, 66, 0.22);
+  --accent: #eab308;
+  --accent-soft: rgba(234, 179, 8, 0.2);
   --alert: #ef4444;
   --info: #fbbf24;
 
-  /* Vintage brass-rimmed split-flap clock */
+  /* Brass-rimmed warm split-flap clock */
   --nixie-glow: #ff9429;
   --nixie-core: #fff3d6;
-  --nixie-glass: linear-gradient(180deg, #291810 0%, #1c100a 49%, #140b07 51%, #23140d 100%);
-  --nixie-radius: 8px;
+  --nixie-glass: linear-gradient(180deg, #2d180e 0%, #1c0f08 49%, #120904 51%, #24130b 100%);
+  --nixie-radius: 7px;
   --nixie-socket-display: none;
   --nixie-seam-display: block;
 
-  /* Classic warm cream TEAC VU */
   --vu-housing: #21120b;
   --vu-glow-center: #fff7dd;
   --vu-glow-mid: #f3e3b4;
@@ -215,35 +209,42 @@
   --vu-ink: #2c1810;
   --vu-needle: #991b1b;
 
-  /* Aged parchment round dials with brass rim */
-  --gauge-flange: #2b180f;
-  --gauge-bezel: #8a6324;
-  --gauge-face-center: #fdf5dc;
-  --gauge-face-edge: #dcc99c;
-  --gauge-ink: #2c1810;
-  --gauge-needle: #b91c1c;
+  /* Antique Brass & Aged Cream Parchment Dials (matching Image 1) */
+  --gauge-flange: #2b170d;
+  --gauge-bezel: #9c742b;
+  --gauge-face-center: #fbf2d5;
+  --gauge-face-edge: #d7c394;
+  --gauge-ink: #2a180d;
+  --gauge-needle: #991b1b;
 
-  /* Warm hearth-green CRT ECG */
   --ecg-bg-center: #1e5942;
   --ecg-bg-edge: #0a1f16;
   --ecg-grid: rgba(244, 185, 66, 0.16);
   --ecg-core: #fef9c3;
   --ecg-glow: #4ade80;
 
+  /* Antique Parchment Nautical Chart */
+  --map-ocean: #e6d5af;
+  --map-land: #c6ab7a;
+  --map-border: rgba(92, 67, 40, 0.65);
+  --map-coast: #4a351e;
+  --map-graticule: rgba(92, 67, 40, 0.2);
+  --map-night: rgba(42, 26, 12, 0.26);
+
   --text-primary: #fdf6e9;
-  --text-muted: #d2bfa3;
-  --label-plate-bg: #2a160c;
-  --label-plate-text: #f3d796;
+  --text-muted: #d6c1a5;
+  --label-plate-bg: #2e190d;
+  --label-plate-text: #f6dc9c;
 
-  --radar-bg: #0c170f;
-  --radar-grid: rgba(244, 185, 66, 0.24);
-  --radar-sweep: 74, 222, 128;
-  --radar-sleigh: #ff4444;
+  --radar-bg: #0f2116;
+  --radar-grid: rgba(134, 239, 172, 0.26);
+  --radar-sweep: 134, 239, 172;
+  --radar-sleigh: #ef4444;
 
-  --drawer-bg: rgba(29, 16, 10, 0.97);
+  --drawer-bg: rgba(31, 16, 9, 0.97);
 }
 
-/* Image 3: Antigravity "Silent Night Tech" — Charcoal Obsidian, Snow Caps & Frosted Corners */
+/* Antigravity "Silent Night Tech": Charcoal Obsidian, Snow Caps & Frosted Corners */
 [data-theme='silent-night-tech'] {
   --bg-base: #0a0b0e;
   --chassis-bg:
@@ -274,7 +275,6 @@
   --alert: #fda4af;
   --info: #cbd5e1;
 
-  /* Sleek frosted ice-silver digit tiles */
   --nixie-glow: #bae6fd;
   --nixie-core: #f8fafc;
   --nixie-glass: linear-gradient(
@@ -286,7 +286,6 @@
   --nixie-socket-display: none;
   --nixie-seam-display: none;
 
-  /* Frosted monochrome charcoal VU */
   --vu-housing: #111318;
   --vu-glow-center: #1e222a;
   --vu-glow-mid: #161920;
@@ -294,7 +293,6 @@
   --vu-ink: #e2e8f0;
   --vu-needle: #f8fafc;
 
-  /* Charcoal frosted round dials */
   --gauge-flange: #111318;
   --gauge-bezel: #1f242d;
   --gauge-face-center: #181b22;
@@ -302,12 +300,18 @@
   --gauge-ink: #e2e8f0;
   --gauge-needle: #dbeafe;
 
-  /* Crisp ice-white / silver ECG scope */
   --ecg-bg-center: #18202c;
   --ecg-bg-edge: #090b0f;
   --ecg-grid: rgba(226, 232, 240, 0.14);
   --ecg-core: #ffffff;
   --ecg-glow: #93c5fd;
+
+  --map-ocean: #090b0f;
+  --map-land: #1a1f28;
+  --map-border: #384152;
+  --map-coast: #56637a;
+  --map-graticule: rgba(226, 232, 240, 0.08);
+  --map-night: rgba(0, 0, 0, 0.45);
 
   --text-primary: #f1f5f9;
   --text-muted: #9ca3af;

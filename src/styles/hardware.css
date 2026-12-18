@@ -1,14 +1,16 @@
 /**
- * Photorealistic 3D instrumentation styles and theme-specific architectural overlays.
+ * Photorealistic 3D instrumentation styles and theme-specific architectural rules.
  */
 
 .chassis-bg {
   background-color: var(--bg-base);
   background-image: var(--chassis-bg);
+  background-size: auto, auto, 480px 480px;
 }
 
-[data-theme='modern-mission'] .chassis-bg {
-  background-size: auto, 24px 24px, auto;
+[data-theme='modern-mission'] .chassis-bg,
+[data-theme='silent-night-tech'] .chassis-bg {
+  background-size: cover;
 }
 
 .hardware-panel {
@@ -21,9 +23,42 @@
   box-shadow: var(--panel-shadow);
 }
 
-/* Cozy North Pole: Double-bevel antique brass frame accent */
+/* Cozy North Pole: Antique brass outer molding & weathered brass nameplate plaques */
 [data-theme='cozy-north-pole'] .hardware-panel {
   border-width: 2px;
+}
+
+.brass-plaque {
+  background-color: #8c6626;
+  background-image:
+    linear-gradient(180deg, rgba(255, 240, 180, 0.22) 0%, rgba(0, 0, 0, 0.28) 100%),
+    url('/textures/aged-brass.jpg');
+  background-size: cover;
+  color: #261408;
+  border: 1px solid rgba(255, 230, 150, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+
+/* Cozy North Pole: Thick antique brass bezel around the radar CRT & cream captain's logbook */
+[data-theme='cozy-north-pole'] .radar-scope-frame {
+  border: 5px solid #9c742b !important;
+  box-shadow:
+    inset 0 8px 22px rgba(0, 0, 0, 0.85),
+    0 0 0 2px #451a03,
+    0 8px 20px rgba(0, 0, 0, 0.75) !important;
+}
+
+.logbook-paper {
+  background-color: #f4ead2 !important;
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 17px,
+    rgba(120, 90, 50, 0.22) 17px,
+    rgba(120, 90, 50, 0.22) 18px
+  ) !important;
+  color: #2c1810 !important;
+  box-shadow: inset 0 3px 10px rgba(60, 35, 10, 0.28) !important;
 }
 
 /* Silent Night Tech: Extra breathing room for wavy snowdrift caps */
@@ -32,10 +67,10 @@
   padding-top: 0.95rem;
 }
 
-/* Theme decorative layers (toggled strictly via [data-theme] selectors) */
+/* Theme decorative layers */
 .theme-snow-cap,
 .theme-frost-corners,
-.theme-hud-brackets {
+.theme-spacex-bar {
   display: none;
 }
 
@@ -44,47 +79,20 @@
   display: block;
 }
 
-[data-theme='modern-mission'] .theme-hud-brackets {
+/* SpaceX vertical cyan accent bar `|` beside headers, hiding chunky jewel lamps */
+[data-theme='modern-mission'] .theme-spacex-bar {
   display: block;
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  background-color: #1ec8f4;
 }
 
-/* Modern Mission Control cyan HUD corner brackets */
-.hud-corner {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border-color: rgba(56, 189, 248, 0.72);
-}
-.hud-tl {
-  top: 4px;
-  left: 4px;
-  border-top: 2px solid;
-  border-left: 2px solid;
-  border-top-left-radius: 4px;
-}
-.hud-tr {
-  top: 4px;
-  right: 4px;
-  border-top: 2px solid;
-  border-right: 2px solid;
-  border-top-right-radius: 4px;
-}
-.hud-bl {
-  bottom: 4px;
-  left: 4px;
-  border-bottom: 2px solid;
-  border-left: 2px solid;
-  border-bottom-left-radius: 4px;
-}
-.hud-br {
-  bottom: 4px;
-  right: 4px;
-  border-bottom: 2px solid;
-  border-right: 2px solid;
-  border-bottom-right-radius: 4px;
+[data-theme='modern-mission'] .theme-header-lamp {
+  display: none;
 }
 
-/* NORAD-66 & Cozy North Pole machined corner screws / brass rivets */
+/* Corner screws / brass rivets only on physical retro consoles */
 .theme-corner-screws {
   display: block;
 }
@@ -115,7 +123,7 @@
   transform: rotate(-28deg);
 }
 [data-theme='cozy-north-pole'] .corner-screw {
-  background: radial-gradient(circle at 35% 30%, #fde68a 0%, #d4a24c 55%, #78350f 92%);
+  background: radial-gradient(circle at 35% 30%, #fde68a 0%, #c89b3c 55%, #6b3410 92%);
 }
 .screw-tl {
   top: 6px;
@@ -143,7 +151,7 @@
     0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
-/* Recessed CRT phosphor screen */
+/* Recessed CRT phosphor screen (flattened cleanly for SpaceX Modern Mission Control) */
 .crt-bezel {
   position: relative;
   background-color: var(--crt-bg);
@@ -154,6 +162,12 @@
     inset 0 -1px 0 rgba(255, 255, 255, 0.16),
     0 1px 0 rgba(255, 255, 255, 0.14);
   overflow: hidden;
+}
+
+[data-theme='modern-mission'] .crt-bezel {
+  box-shadow: none;
+  border-color: rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
 }
 
 .crt-overlay-scanlines,
@@ -191,6 +205,18 @@
   z-index: 6;
 }
 
+/* SpaceX Modern Mission Control renders razor-sharp digital panels with zero CRT scanlines/glare */
+[data-theme='modern-mission'] .crt-overlay-scanlines,
+[data-theme='modern-mission'] .crt-overlay-glare,
+[data-theme='modern-mission'] .crt-overlay-vignette {
+  display: none;
+}
+
+[data-theme='cozy-north-pole'] .crt-overlay-scanlines,
+[data-theme='silent-night-tech'] .crt-overlay-scanlines {
+  opacity: 0.25;
+}
+
 [data-crt-bloom='true'] .phosphor-text {
   text-shadow:
     0 0 8px var(--phosphor-glow),
@@ -201,7 +227,7 @@
   color: var(--phosphor);
 }
 
-/* Nixie / Split-Flap / Frosted Clock Tubes */
+/* Nixie / Split-Flap / SpaceX Flat Digits / Frosted Clock Tubes */
 .nixie-tube {
   position: relative;
   background: var(--nixie-glass);
@@ -231,6 +257,16 @@
     linear-gradient(125deg, rgba(255, 255, 255, 0.14) 0%, transparent 38%);
 }
 
+[data-theme='modern-mission'] .nixie-tube {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+[data-theme='modern-mission'] .nixie-tube::before,
+[data-theme='modern-mission'] .nixie-tube > span[aria-hidden='true'] {
+  display: none;
+}
+
 .nixie-socket {
   display: var(--nixie-socket-display);
   background: linear-gradient(180deg, #4b5563 0%, #1f2937 60%, #090d12 100%);
@@ -247,7 +283,7 @@
   top: 50%;
   height: 2px;
   background: rgba(0, 0, 0, 0.75);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12);
   z-index: 15;
 }
 
@@ -257,6 +293,10 @@
     0 0 6px var(--nixie-core),
     0 0 14px var(--nixie-glow),
     0 0 26px var(--nixie-glow);
+}
+
+[data-theme='modern-mission'] .nixie-digit {
+  text-shadow: 0 0 16px var(--nixie-glow);
 }
 
 /* Open-Reel Brushed Aluminum Deck Faceplate */
@@ -302,6 +342,10 @@
     box-shadow 120ms ease,
     border-color 150ms ease,
     background-color 150ms ease;
+}
+
+[data-theme='modern-mission'] .tactile-btn {
+  box-shadow: none;
 }
 
 .tactile-btn:hover {

@@ -1,13 +1,17 @@
 /**
  * 360-degree aviation wind direction & speed compass rose gauge.
- * Replaces generic meters on the Countdown screen's Rooftop & Chimney Check.
+ * Adapts visually between sleek SpaceX hairline telemetry (`modern-mission` / `silent-night-tech`)
+ * and photorealistic 1950s/60s brass/gunmetal bezels (`cozy-north-pole` / `norad-66`).
  */
+
+import type { ThemeId } from '../../types/settings';
 
 interface WindCompassGaugeProps {
   speedKt: number;
   directionDeg: number;
   cardinal: string;
   gustsKt?: number;
+  theme?: ThemeId;
   className?: string;
 }
 
@@ -30,9 +34,116 @@ export function WindCompassGauge({
   directionDeg,
   cardinal,
   gustsKt,
+  theme = 'norad-66',
   className = '',
 }: WindCompassGaugeProps) {
   const ticks = Array.from({ length: 36 }, (_, i) => i * 10);
+
+  if (theme === 'modern-mission' || theme === 'silent-night-tech') {
+    const accent = theme === 'modern-mission' ? '#1EC8F4' : '#e2e8f0';
+    return (
+      <div
+        className={`rounded-xl bg-black/45 border border-[var(--panel-border)] p-1.5 flex flex-col items-center justify-center min-h-0 ${className}`}
+      >
+        <svg viewBox="0 0 180 180" preserveAspectRatio="xMidYMid meet" className="w-full h-full block">
+          <circle
+            cx={CX}
+            cy={CY}
+            r="68"
+            fill="none"
+            stroke="rgba(255,255,255,0.14)"
+            strokeWidth="1.5"
+          />
+          {ticks.map((deg) => {
+            const isMajor = deg % 30 === 0;
+            const outer = compassPt(68, deg);
+            const inner = compassPt(isMajor ? 61 : 65, deg);
+            return (
+              <line
+                key={deg}
+                x1={inner.x.toFixed(1)}
+                y1={inner.y.toFixed(1)}
+                x2={outer.x.toFixed(1)}
+                y2={outer.y.toFixed(1)}
+                stroke={deg === 0 ? accent : 'rgba(255,255,255,0.4)'}
+                strokeWidth={isMajor ? '1.4' : '0.8'}
+              />
+            );
+          })}
+          {[
+            { txt: 'N', deg: 0, color: accent },
+            { txt: 'E', deg: 90, color: 'var(--text-muted)' },
+            { txt: 'S', deg: 180, color: 'var(--text-muted)' },
+            { txt: 'W', deg: 270, color: 'var(--text-muted)' },
+          ].map((c) => {
+            const pt = compassPt(52, c.deg);
+            return (
+              <text
+                key={c.txt}
+                x={pt.x.toFixed(1)}
+                y={pt.y.toFixed(1)}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fill={c.color}
+                fontSize="9.5"
+                fontFamily="Archivo, sans-serif"
+                fontWeight="700"
+              >
+                {c.txt}
+              </text>
+            );
+          })}
+          <g
+            style={{
+              transform: `rotate(${directionDeg}deg)`,
+              transformOrigin: `${CX}px ${CY}px`,
+              transition: 'transform 350ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+          >
+            <polygon points={`${CX},${CY - 62} ${CX - 5},${CY - 48} ${CX + 5},${CY - 48}`} fill={accent} />
+            <line x1={CX} y1={CY + 48} x2={CX} y2={CY - 48} stroke={accent} strokeWidth="1.5" strokeOpacity="0.55" />
+          </g>
+          <circle cx={CX} cy={CY} r="31" fill="#040608" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+          <text
+            x={CX}
+            y={CY - 12}
+            textAnchor="middle"
+            fill="var(--text-muted)"
+            fontSize="7"
+            fontFamily="Archivo, sans-serif"
+            fontWeight="700"
+            letterSpacing="1.2"
+          >
+            WIND
+          </text>
+          <text
+            x={CX}
+            y={CY + 5}
+            textAnchor="middle"
+            fill="var(--text-primary)"
+            fontSize="14"
+            fontFamily="Source Code Pro, monospace"
+            fontWeight="700"
+          >
+            {speedKt} KT
+          </text>
+          <text
+            x={CX}
+            y={CY + 19}
+            textAnchor="middle"
+            fill={accent}
+            fontSize="8.5"
+            fontFamily="Source Code Pro, monospace"
+            fontWeight="600"
+          >
+            {cardinal}{gustsKt ? ` G${gustsKt}` : ''}
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  const isCozy = theme === 'cozy-north-pole';
 
   return (
     <div
@@ -63,14 +174,21 @@ export function WindCompassGauge({
         <circle
           cx={CX}
           cy={CY}
-          r="76"
+          r="77"
           fill="var(--gauge-bezel)"
-          stroke="rgba(255,255,255,0.14)"
-          strokeWidth="1.5"
+          stroke={isCozy ? '#f5d076' : 'rgba(255,255,255,0.14)'}
+          strokeOpacity={isCozy ? 0.5 : 1}
+          strokeWidth={isCozy ? '2' : '1.5'}
         />
-        <circle cx={CX} cy={CY} r="70" fill="url(#compassFace)" stroke="rgba(0,0,0,0.65)" strokeWidth="2" />
+        <circle
+          cx={CX}
+          cy={CY}
+          r="70"
+          fill="url(#compassFace)"
+          stroke="rgba(0,0,0,0.65)"
+          strokeWidth="2"
+        />
 
-        {/* 10-deg / 30-deg compass ticks */}
         {ticks.map((deg) => {
           const isMajor = deg % 30 === 0;
           const outer = compassPt(67, deg);
@@ -89,7 +207,6 @@ export function WindCompassGauge({
           );
         })}
 
-        {/* Cardinal markers */}
         {[
           { txt: 'N', deg: 0, color: '#ef4444' },
           { txt: 'E', deg: 90, color: 'var(--gauge-ink)' },
@@ -114,7 +231,6 @@ export function WindCompassGauge({
           );
         })}
 
-        {/* Rotating wind-vane arrow */}
         <g
           style={{
             transform: `rotate(${directionDeg}deg)`,
@@ -142,8 +258,14 @@ export function WindCompassGauge({
           />
         </g>
 
-        {/* Center telemetry hub */}
-        <circle cx={CX} cy={CY} r="28" fill="rgba(0,0,0,0.78)" stroke="rgba(255,255,255,0.22)" strokeWidth="1.2" />
+        <circle
+          cx={CX}
+          cy={CY}
+          r="28"
+          fill="rgba(0,0,0,0.8)"
+          stroke="rgba(255,255,255,0.22)"
+          strokeWidth="1.2"
+        />
         <text
           x={CX}
           y={CY - 9}
@@ -160,7 +282,7 @@ export function WindCompassGauge({
           x={CX}
           y={CY + 4}
           textAnchor="middle"
-          fill="var(--phosphor)"
+          fill={isCozy ? '#fef3c7' : 'var(--phosphor)'}
           fontSize="12.5"
           fontFamily="Source Code Pro, monospace"
           fontWeight="700"

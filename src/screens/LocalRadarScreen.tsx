@@ -165,6 +165,7 @@ export function LocalRadarScreen({
 
       // Read live CSS theme colors from root computed style.
       const styles = getComputedStyle(document.documentElement);
+      const isCozy = document.documentElement.dataset.theme === 'cozy-north-pole';
       const radarBg = styles.getPropertyValue('--radar-bg').trim() || '#07130f';
       const phosphor = styles.getPropertyValue('--phosphor').trim() || '#4ade80';
       const sweepRgb = styles.getPropertyValue('--radar-sweep').trim() || '74, 222, 128';
@@ -223,23 +224,49 @@ export function LocalRadarScreen({
       ctx.lineTo(cx, cy + radius);
       ctx.stroke();
 
+      // Cozy North Pole: thick antique-brass graduated circular bezel around the green P7 CRT.
+      if (isCozy) {
+        const bezelGrad = ctx.createLinearGradient(
+          cx - radius,
+          cy - radius,
+          cx + radius,
+          cy + radius,
+        );
+        bezelGrad.addColorStop(0, '#e5bf65');
+        bezelGrad.addColorStop(0.5, '#9c742b');
+        bezelGrad.addColorStop(1, '#5e4112');
+        ctx.strokeStyle = bezelGrad;
+        ctx.lineWidth = 11;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#3d2409';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 10.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       for (let deg = 0; deg < 360; deg += 15) {
         const rad = ((deg - 90) * Math.PI) / 180;
         const inner = deg % 30 === 0 ? radius - 7 : radius - 3.5;
-        ctx.strokeStyle = `rgba(${sweepRgb}, ${deg % 90 === 0 ? 0.6 : 0.28})`;
+        ctx.strokeStyle = isCozy
+          ? `rgba(253, 230, 138, ${deg % 90 === 0 ? 0.85 : 0.42})`
+          : `rgba(${sweepRgb}, ${deg % 90 === 0 ? 0.6 : 0.28})`;
         ctx.beginPath();
         ctx.moveTo(cx + Math.cos(rad) * inner, cy + Math.sin(rad) * inner);
         ctx.lineTo(cx + Math.cos(rad) * radius, cy + Math.sin(rad) * radius);
         ctx.stroke();
       }
 
-      ctx.fillStyle = `rgba(${sweepRgb}, 0.85)`;
+      ctx.fillStyle = isCozy ? '#fde68a' : `rgba(${sweepRgb}, 0.85)`;
       ctx.font = '700 11px "Archivo", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('N', cx, cy - radius - 6);
-      ctx.fillText('S', cx, cy + radius + 14);
-      ctx.fillText('E', cx + radius + 10, cy + 4);
-      ctx.fillText('W', cx - radius - 11, cy + 4);
+      ctx.fillText('N', cx, cy - radius - (isCozy ? 13 : 6));
+      ctx.fillText('S', cx, cy + radius + (isCozy ? 20 : 14));
+      ctx.fillText('E', cx + radius + (isCozy ? 17 : 10), cy + 4);
+      ctx.fillText('W', cx - radius - (isCozy ? 18 : 11), cy + 4);
       ctx.textAlign = 'left';
 
       // Rotating radar sweep angle (radians, 0 = North, clockwise).
@@ -423,7 +450,7 @@ export function LocalRadarScreen({
         }
       >
         <div className="flex-1 min-h-0 flex gap-3">
-          <CrtScreen className="flex-1 min-h-0">
+          <CrtScreen className="flex-1 min-h-0 radar-scope-frame">
             <canvas
               ref={canvasRef}
               onClick={handleCanvasClick}
@@ -629,32 +656,60 @@ export function LocalRadarScreen({
         </CrtScreen>
       </ConsolePanel>
 
-      {/* Bottom Right (Cols 8-12, Rows 9-12): CAPCOM Dispatch Log */}
+      {/* Bottom Right (Cols 8-12, Rows 9-12): CAPCOM Dispatch Log / Logbook */}
       <ConsolePanel
-        title="CAPCOM DISPATCH LOG"
+        title={
+          settings.theme === 'cozy-north-pole'
+            ? 'STATION DISPATCH LOGBOOK'
+            : settings.theme === 'modern-mission'
+              ? 'TELEMETRY EVENT LOG'
+              : 'CAPCOM DISPATCH LOG'
+        }
         subtitle="REAL-TIME SECTOR & MISSION TRAFFIC"
         lampColor="blue"
         className="col-span-12 lg:col-span-5 row-span-4"
       >
-        <CrtScreen className="flex-1 p-2 overflow-hidden">
+        <CrtScreen
+          className={`flex-1 p-2 overflow-hidden ${
+            settings.theme === 'cozy-north-pole' ? 'logbook-paper' : ''
+          }`}
+        >
           <div className="space-y-1 font-mono-tech text-[10px]">
             {events.slice(0, 5).map((ev) => (
               <div key={ev.id} className="flex items-start gap-2 leading-tight">
-                <span className="text-[var(--text-muted)] shrink-0">
+                <span
+                  className={`shrink-0 ${
+                    settings.theme === 'cozy-north-pole'
+                      ? 'text-stone-600'
+                      : 'text-[var(--text-muted)]'
+                  }`}
+                >
                   {ev.timestampIso.slice(11, 19)}Z
                 </span>
                 <span
                   className={`font-bold shrink-0 ${
                     ev.severity === 'alert'
-                      ? 'text-red-400'
+                      ? 'text-red-500'
                       : ev.severity === 'notice'
-                        ? 'text-[var(--accent)]'
-                        : 'phosphor-text'
+                        ? settings.theme === 'cozy-north-pole'
+                          ? 'text-amber-800'
+                          : 'text-[var(--accent)]'
+                        : settings.theme === 'cozy-north-pole'
+                          ? 'text-emerald-900'
+                          : 'phosphor-text'
                   }`}
                 >
                   [{ev.channel}]
                 </span>
-                <span className="text-[var(--text-primary)] truncate">{ev.message}</span>
+                <span
+                  className={`truncate ${
+                    settings.theme === 'cozy-north-pole'
+                      ? 'text-stone-900 font-medium'
+                      : 'text-[var(--text-primary)]'
+                  }`}
+                >
+                  {ev.message}
+                </span>
               </div>
             ))}
           </div>

@@ -4,13 +4,14 @@
  * Wall Mode toggle, Fullscreen toggle, and Settings trigger.
  */
 
-import { ALL_SCREENS, SCREEN_META, type ScreenId } from '../../types/settings';
+import { ALL_SCREENS, SCREEN_META, type ScreenId, type ThemeId } from '../../types/settings';
 import type { MissionPhase } from '../../types/telemetry';
 import { JewelLamp } from '../hardware/JewelLamp';
 
 interface TopConsoleBarProps {
   activeScreen: ScreenId;
   onSelectScreen: (screen: ScreenId) => void;
+  theme: ThemeId;
   phase: MissionPhase;
   isSimulated: boolean;
   now: Date;
@@ -35,6 +36,7 @@ interface TopConsoleBarProps {
 export function TopConsoleBar({
   activeScreen,
   onSelectScreen,
+  theme,
   phase,
   isSimulated,
   now,
@@ -65,6 +67,24 @@ export function TopConsoleBar({
       ? Math.max(0, Math.min(100, ((cycleIntervalSec - cycleRemainingSec) / cycleIntervalSec) * 100))
       : 0;
 
+  const stationBrand =
+    theme === 'modern-mission'
+      ? { primary: 'MISSION CONTROL', secondary: 'SLEIGH-01 FLIGHT OPS' }
+      : theme === 'cozy-north-pole'
+        ? { primary: 'NORTH POLE', secondary: 'WORKSHOP DISPATCH' }
+        : theme === 'silent-night-tech'
+          ? { primary: 'SILENT NIGHT', secondary: 'TELEMETRY CONSOLE' }
+          : { primary: 'NORAD-66', secondary: 'SANTA & AIRSPACE' };
+
+  const audioTabLabel =
+    theme === 'cozy-north-pole'
+      ? 'TURNTABLE'
+      : theme === 'modern-mission'
+        ? 'COMMS AUDIO'
+        : theme === 'silent-night-tech'
+          ? 'AUDIO STREAM'
+          : 'TAPE DECK';
+
   return (
     <header
       className={`hardware-panel mx-3 mt-2.5 px-3 py-1.5 rounded-lg flex items-center justify-between gap-2 shrink-0 transition-all duration-300 ${
@@ -82,10 +102,13 @@ export function TopConsoleBar({
           />
           <div className="min-w-0">
             <div className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[var(--text-primary)] leading-none whitespace-nowrap">
-              NORAD-66 <span className="text-[var(--accent)] hidden 2xl:inline">SANTA &amp; AIRSPACE</span>
+              {stationBrand.primary}{' '}
+              <span className="text-[var(--accent)] hidden 2xl:inline">
+                {stationBrand.secondary}
+              </span>
             </div>
-            <div className="font-mono-tech text-[10px] tracking-wider uppercase text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 truncate">
-              <span className="truncate max-w-28">{locationLabel}</span>
+            <div className="font-mono-tech text-[10px] tracking-wider uppercase text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5">
+              <span className="truncate max-w-44">{locationLabel}</span>
               <span className="opacity-40">•</span>
               <span
                 className={`whitespace-nowrap ${
@@ -128,7 +151,7 @@ export function TopConsoleBar({
                 {meta.icon}
               </span>
               <span className="font-display text-[10px] font-extrabold tracking-[0.11em] uppercase hidden md:inline">
-                {meta.shortLabel}
+                {id === 'tapedeck' ? audioTabLabel : meta.shortLabel}
               </span>
               {wallMode && inRotation && (
                 <span

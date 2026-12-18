@@ -1,6 +1,6 @@
 {
   "name": "norad66-santa-tracker",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "NORAD-66 1960s telemetry & live ADS-B Santa Tracker dashboard for desktop and 16:9 wall monitors on Cloudflare Workers",
@@ -17,14 +17,19 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "d3-geo": "^3.1.2",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.24.0",
     "@tailwindcss/vite": "^4.1.3",
+    "@types/d3-geo": "^3.1.1",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-react": "^4.4.1",
     "eslint": "^9.24.0",
     "eslint-plugin-react-hooks": "^5.2.0",

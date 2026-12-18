@@ -553,9 +553,14 @@ export function SettingsDrawer({
             )}
             <ToggleSwitch
               checked={settings.showTeletype}
+              disabled={settings.theme === 'cozy-north-pole'}
               onChange={(val) => onUpdate({ showTeletype: val })}
               label="1960s Teletype Dispatch Strip"
-              description="Scrolling bottom ticker for live radar & sleigh dispatches."
+              description={
+                settings.theme === 'cozy-north-pole'
+                  ? 'Hidden in Cozy North Pole theme for period authenticity.'
+                  : 'Scrolling bottom ticker for live radar & sleigh dispatches.'
+              }
             />
           </section>
 

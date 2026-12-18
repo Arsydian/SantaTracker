@@ -1,8 +1,8 @@
 /**
  * Screen 03: NORAD-66 Global Flight Path & Altitude Telemetry.
- * Renders an equirectangular world map with real-time solar day/night terminator,
- * planned vs. active SLEIGH-01 trajectory, altitude profile (FL000-FL450),
- * Nixie delivery counters, and upcoming global waypoints.
+ * Renders an accurate Mercator projection world map with international country borders,
+ * real-time solar day/night terminator, planned vs. active SLEIGH-01 trajectory,
+ * altitude profile (FL000-FL450), Nixie delivery counters, and upcoming global waypoints.
  */
 
 import { useMemo } from 'react';
@@ -12,111 +12,33 @@ import { CrtScreen } from '../components/hardware/CrtScreen';
 import { NixieDisplay } from '../components/hardware/NixieDisplay';
 import { formatCoord } from '../lib/geo';
 import { formatDurationCompact } from '../lib/mission';
-import type { AppSettings } from '../types/settings';
-import type { MissionState, SantaWaypoint } from '../types/telemetry';
+import {
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  buildMercatorRouteSegments,
+  buildSolarTerminatorPath,
+  getWorldMapGeometry,
+  projectMercator,
+} from '../lib/worldMap';
+import type { AppSettings, ThemeId } from '../types/settings';
+import type { MissionState } from '../types/telemetry';
 
 interface GlobalPathScreenProps {
   now: Date;
   mission: MissionState;
   settings: AppSettings;
-}
-
-const MAP_W = 1000;
-const MAP_H = 500;
-
-function lonToX(lon: number): number {
-  return ((lon + 180) / 360) * MAP_W;
-}
-
-function latToY(lat: number): number {
-  return ((90 - lat) / 180) * MAP_H;
+  theme: ThemeId;
 }
 
 /**
- * Simplified clean continent outlines in equirectangular [lon, lat] projection (1000x500).
+ * Renders the Global Flight Path & Altitude Telemetry screen with Mercator world map.
  */
-const CONTINENT_PATHS: readonly string[] = [
-  // North America
-  'M 52 88 L 122 52 L 245 48 L 325 78 L 295 142 L 258 182 L 222 212 L 200 228 L 182 204 L 154 176 L 122 142 L 78 122 Z',
-  // Greenland
-  'M 342 32 L 420 28 L 432 68 L 374 88 L 340 66 Z',
-  // South America
-  'M 262 228 L 318 228 L 395 276 L 372 345 L 330 412 L 306 436 L 292 385 L 272 308 Z',
-  // Europe
-  'M 468 72 L 548 56 L 598 78 L 575 135 L 520 144 L 478 134 L 465 102 Z',
-  // Africa
-  'M 462 156 L 548 148 L 605 182 L 622 232 L 588 312 L 552 365 L 525 352 L 505 268 L 456 226 Z',
-  // Asia
-  'M 588 66 L 732 48 L 892 64 L 938 96 L 875 142 L 845 188 L 795 224 L 740 232 L 705 204 L 664 218 L 625 180 L 588 138 Z',
-  // Japan / Indonesia / SE Islands
-  'M 875 138 L 902 128 L 892 162 Z M 775 245 L 848 256 L 826 272 L 768 258 Z',
-  // Australia
-  'M 812 298 L 904 292 L 926 355 L 878 384 L 814 362 Z',
-  // Antarctica rim
-  'M 80 468 L 920 468 L 960 496 L 40 496 Z',
-];
-
-/**
- * Splits route segments cleanly at the International Date Line so paths never wrap across the map.
- */
-function buildRouteSvgSegments(waypoints: SantaWaypoint[]): string[] {
-  const segments: string[] = [];
-  let current = '';
-
-  for (let i = 0; i < waypoints.length; i++) {
-    const wp = waypoints[i];
-    const x = lonToX(wp.lon).toFixed(1);
-    const y = latToY(wp.lat).toFixed(1);
-
-    if (i === 0) {
-      current = `M ${x} ${y}`;
-    } else {
-      const prev = waypoints[i - 1];
-      if (Math.abs(wp.lon - prev.lon) > 180) {
-        if (current) segments.push(current);
-        current = `M ${x} ${y}`;
-      } else {
-        current += ` L ${x} ${y}`;
-      }
-    }
-  }
-  if (current) segments.push(current);
-  return segments;
-}
-
-/**
- * Computes an approximate real-time solar night-side SVG polygon for the current UTC hour.
- */
-function buildTerminatorPolygon(now: Date): string {
-  const utcHours = now.getUTCHours() + now.getUTCMinutes() / 60;
-  // Subsolar longitude moves westward 15 deg/hour from 0 deg at 12:00 UTC.
-  const sunLon = (12 - utcHours) * 15;
-  // Approximate solar declination in December (~ -23.4 deg around solstice).
-  const dayOfYear = Math.floor(
-    (now.getTime() - Date.UTC(now.getUTCFullYear(), 0, 0)) / 86400000,
-  );
-  const declRad = (-23.44 * Math.cos((2 * Math.PI * (dayOfYear + 10)) / 365)) * (Math.PI / 180);
-
-  const pts: string[] = [];
-  for (let lon = -180; lon <= 180; lon += 10) {
-    const ha = ((lon - sunLon) * Math.PI) / 180;
-    const latRad = Math.atan(-Math.cos(ha) / Math.tan(declRad || 0.001));
-    const lat = (latRad * 180) / Math.PI;
-    pts.push(`${lonToX(lon).toFixed(1)},${latToY(lat).toFixed(1)}`);
-  }
-
-  // Close along northern hemisphere (winter solstice night covers North Pole).
-  const closeY = declRad < 0 ? 0 : MAP_H;
-  return `M ${pts.join(' L ')} L ${MAP_W},${closeY} L 0,${closeY} Z`;
-}
-
-/**
- * Renders the Global Flight Path & Altitude Telemetry screen.
- */
-export function GlobalPathScreen({ now, mission, settings }: GlobalPathScreenProps) {
+export function GlobalPathScreen({ now, mission, settings, theme }: GlobalPathScreenProps) {
   const isAirborne = mission.phase === 'airborne';
+  const worldGeo = useMemo(() => getWorldMapGeometry(), []);
+
   const allSegments = useMemo(
-    () => buildRouteSvgSegments(mission.routeWaypoints),
+    () => buildMercatorRouteSegments(mission.routeWaypoints),
     [mission.routeWaypoints],
   );
   const completedWaypoints = useMemo(
@@ -124,15 +46,13 @@ export function GlobalPathScreen({ now, mission, settings }: GlobalPathScreenPro
     [mission.routeWaypoints, mission.routeProgress],
   );
   const activeSegments = useMemo(
-    () => buildRouteSvgSegments(completedWaypoints),
+    () => buildMercatorRouteSegments(completedWaypoints),
     [completedWaypoints],
   );
-  const nightPolygon = useMemo(() => buildTerminatorPolygon(now), [now]);
+  const nightPath = useMemo(() => buildSolarTerminatorPath(now), [now]);
 
-  const userX = lonToX(settings.lon);
-  const userY = latToY(settings.lat);
-  const sleighX = lonToX(mission.sleigh.lon);
-  const sleighY = latToY(mission.sleigh.lat);
+  const [userX, userY] = projectMercator(settings.lon, settings.lat);
+  const [sleighX, sleighY] = projectMercator(mission.sleigh.lon, mission.sleigh.lat);
 
   // Altitude profile points across waypoints.
   const altPoints = mission.routeWaypoints.map((wp, idx) => {
@@ -149,16 +69,17 @@ export function GlobalPathScreen({ now, mission, settings }: GlobalPathScreenPro
     .join(' ');
 
   const giftsShort = (mission.sleigh.giftsDelivered / 1_000_000).toFixed(1).padStart(6, '0');
+  const isCozyChart = theme === 'cozy-north-pole';
 
   return (
     <div className="theme-screen-grid animate-screen-in flex-1 min-h-0 grid grid-cols-12 grid-rows-12 gap-3 p-3">
-      {/* Main World Trajectory Map (Cols 1-9, Rows 1-8) */}
+      {/* Main Mercator World Trajectory Map (Cols 1-9, Rows 1-8) */}
       <ConsolePanel
         title="GLOBAL TRAJECTORY & LIVE CORRIDORS"
         subtitle={
           isAirborne
-            ? `ACTIVE TRACK: ${mission.sleigh.currentCity.toUpperCase()} -> ${mission.sleigh.nextCity.toUpperCase()}`
-            : 'PRE-LAUNCH FLIGHT PLAN PREVIEW • AWAITING DEC 24 10:00 UTC LIFTOFF'
+            ? `MERCATOR TRACK: ${mission.sleigh.currentCity.toUpperCase()} -> ${mission.sleigh.nextCity.toUpperCase()}`
+            : 'MERCATOR PROJECTION WITH COUNTRY BORDERS • PRE-LAUNCH ROUTE PREVIEW'
         }
         lampColor={isAirborne ? 'red' : 'amber'}
         lampPulse={isAirborne}
@@ -169,125 +90,147 @@ export function GlobalPathScreen({ now, mission, settings }: GlobalPathScreenPro
           </span>
         }
       >
-        <CrtScreen className="flex-1 p-2">
+        <CrtScreen className="flex-1 p-1.5">
           <svg
-            viewBox={`0 0 ${MAP_W} ${MAP_H}`}
+            viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
             preserveAspectRatio="xMidYMid meet"
-            className="w-full h-full block"
+            className="w-full h-full block rounded"
+            style={{ background: 'var(--map-ocean)' }}
           >
-            {/* Latitude / Longitude graticule */}
-            {[-60, -30, 0, 30, 60].map((lat) => (
-              <line
-                key={`lat-${lat}`}
-                x1={0}
-                y1={latToY(lat)}
-                x2={MAP_W}
-                y2={latToY(lat)}
-                stroke="var(--radar-grid)"
-                strokeWidth="0.8"
-                strokeDasharray={lat === 0 ? undefined : '4 4'}
-              />
-            ))}
-            {[-120, -60, 0, 60, 120].map((lon) => (
-              <line
-                key={`lon-${lon}`}
-                x1={lonToX(lon)}
-                y1={0}
-                x2={lonToX(lon)}
-                y2={MAP_H}
-                stroke="var(--radar-grid)"
-                strokeWidth="0.8"
-                strokeDasharray="4 4"
-              />
-            ))}
+            <defs>
+              <clipPath id="mercatorMapClip">
+                <rect x="0" y="0" width={MAP_WIDTH} height={MAP_HEIGHT} />
+              </clipPath>
+            </defs>
 
-            {/* Solar night terminator */}
-            <path d={nightPolygon} fill="rgba(0, 0, 0, 0.34)" />
-
-            {/* World landmass outlines */}
-            {CONTINENT_PATHS.map((d, idx) => (
+            <g clipPath="url(#mercatorMapClip)">
+              {/* Mercator 30-deg graticule */}
               <path
-                key={idx}
-                d={d}
-                fill="rgba(255, 255, 255, 0.06)"
-                stroke="var(--phosphor-dim)"
-                strokeWidth="1.2"
-              />
-            ))}
-
-            {/* Planned 28-hour dashed flight path */}
-            {allSegments.map((d, idx) => (
-              <path
-                key={`plan-${idx}`}
-                d={d}
+                d={worldGeo.graticulePath}
                 fill="none"
-                stroke="var(--accent)"
-                strokeOpacity="0.38"
-                strokeWidth="1.8"
-                strokeDasharray="6 5"
+                stroke="var(--map-graticule)"
+                strokeWidth="0.7"
+                strokeDasharray="3 4"
               />
-            ))}
 
-            {/* Active flown trail when airborne */}
-            {isAirborne &&
-              activeSegments.map((d, idx) => (
+              {/* Accurate world landmasses */}
+              <path d={worldGeo.landPath} fill="var(--map-land)" />
+
+              {/* International country borders */}
+              <path
+                d={worldGeo.bordersPath}
+                fill="none"
+                stroke="var(--map-border)"
+                strokeWidth="0.75"
+              />
+
+              {/* Crisp coastlines */}
+              <path
+                d={worldGeo.coastlinePath}
+                fill="none"
+                stroke="var(--map-coast)"
+                strokeWidth="1.05"
+              />
+
+              {/* Accurate real-time solar night-side hemisphere */}
+              <path d={nightPath} fill="var(--map-night)" />
+
+              {/* Planned 28-hour dashed Mercator trajectory */}
+              {allSegments.map((d, idx) => (
                 <path
-                  key={`active-${idx}`}
+                  key={`plan-${idx}`}
                   d={d}
                   fill="none"
-                  stroke="var(--phosphor)"
-                  strokeWidth="2.6"
+                  stroke={isCozyChart ? '#991b1b' : 'var(--accent)'}
+                  strokeOpacity={isCozyChart ? '0.62' : '0.45'}
+                  strokeWidth="1.7"
+                  strokeDasharray="6 5"
                 />
               ))}
 
-            {/* Waypoint nodes */}
-            {mission.routeWaypoints.map((wp) => (
-              <circle
-                key={wp.id}
-                cx={lonToX(wp.lon)}
-                cy={latToY(wp.lat)}
-                r={wp.isUserSector ? 4 : 2.2}
-                fill={wp.isUserSector ? 'var(--accent)' : 'var(--phosphor)'}
-                fillOpacity={wp.progress <= mission.routeProgress ? 0.95 : 0.45}
-              />
-            ))}
+              {/* Active flown trail when airborne */}
+              {isAirborne &&
+                activeSegments.map((d, idx) => (
+                  <path
+                    key={`active-${idx}`}
+                    d={d}
+                    fill="none"
+                    stroke={isCozyChart ? '#b91c1c' : 'var(--phosphor)'}
+                    strokeWidth="2.6"
+                  />
+                ))}
 
-            {/* User's Home Sector target reticle */}
-            <g transform={`translate(${userX}, ${userY})`}>
-              <circle r="10" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="3 2" />
-              <circle r="3.5" fill="var(--accent)" />
-              <text
-                x="12"
-                y="4"
-                fill="var(--accent)"
-                fontSize="11"
-                fontFamily="Source Code Pro, monospace"
-                fontWeight="700"
-              >
-                {settings.locationLabel}
-              </text>
-            </g>
+              {/* Waypoint nodes */}
+              {mission.routeWaypoints.map((wp) => {
+                const [wx, wy] = projectMercator(wp.lon, wp.lat);
+                return (
+                  <circle
+                    key={wp.id}
+                    cx={wx}
+                    cy={wy}
+                    r={wp.isUserSector ? 4.2 : 2.1}
+                    fill={
+                      wp.isUserSector
+                        ? isCozyChart
+                          ? '#b91c1c'
+                          : 'var(--accent)'
+                        : isCozyChart
+                          ? '#5c4328'
+                          : 'var(--phosphor)'
+                    }
+                    fillOpacity={wp.progress <= mission.routeProgress ? 0.95 : 0.55}
+                  />
+                );
+              })}
 
-            {/* SLEIGH-01 position marker (only airborne) */}
-            {isAirborne && (
-              <g transform={`translate(${sleighX}, ${sleighY})`}>
-                <circle r="16" fill="none" stroke="var(--radar-sleigh)" strokeWidth="1.5" opacity="0.7">
-                  <animate attributeName="r" from="6" to="24" dur="1.8s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" from="0.9" to="0" dur="1.8s" repeatCount="indefinite" />
-                </circle>
-                <polygon points="0,-8 8,0 0,8 -8,0" fill="var(--radar-sleigh)" stroke="#ffffff" strokeWidth="1.2" />
+              {/* User's Home Sector target reticle */}
+              <g transform={`translate(${userX}, ${userY})`}>
+                <circle
+                  r="10"
+                  fill="none"
+                  stroke={isCozyChart ? '#991b1b' : 'var(--accent)'}
+                  strokeWidth="1.5"
+                  strokeDasharray="3 2"
+                />
+                <circle r="3.5" fill={isCozyChart ? '#991b1b' : 'var(--accent)'} />
                 <text
                   x="12"
-                  y="-6"
-                  fill="#ffffff"
-                  fontSize="12"
-                  fontFamily="Archivo, sans-serif"
-                  fontWeight="800"
+                  y="4"
+                  fill={isCozyChart ? '#451a03' : 'var(--accent)'}
+                  fontSize="11"
+                  fontFamily="Source Code Pro, monospace"
+                  fontWeight="700"
                 >
-                  SLEIGH-01
+                  {settings.locationLabel}
                 </text>
               </g>
-            )}
+
+              {/* SLEIGH-01 position marker (airborne only) */}
+              {isAirborne && (
+                <g transform={`translate(${sleighX}, ${sleighY})`}>
+                  <circle r="16" fill="none" stroke="var(--radar-sleigh)" strokeWidth="1.5" opacity="0.75">
+                    <animate attributeName="r" from="6" to="24" dur="1.8s" repeatCount="indefinite" />
+                    <animate attributeName="opacity" from="0.9" to="0" dur="1.8s" repeatCount="indefinite" />
+                  </circle>
+                  <polygon
+                    points="0,-8 8,0 0,8 -8,0"
+                    fill="var(--radar-sleigh)"
+                    stroke="#ffffff"
+                    strokeWidth="1.2"
+                  />
+                  <text
+                    x="12"
+                    y="-6"
+                    fill={isCozyChart ? '#7f1d1d' : '#ffffff'}
+                    fontSize="12"
+                    fontFamily="Archivo, sans-serif"
+                    fontWeight="800"
+                  >
+                    SLEIGH-01
+                  </text>
+                </g>
+              )}
+            </g>
           </svg>
         </CrtScreen>
       </ConsolePanel>
@@ -315,6 +258,7 @@ export function GlobalPathScreen({ now, mission, settings }: GlobalPathScreenPro
               sublabel={`MACH ${mission.sleigh.machNumber.toFixed(2)}`}
               redZoneStart={0.85}
               majorTicks={5}
+              theme={theme}
               className="h-full"
             />
             <CircularGauge
@@ -327,6 +271,7 @@ export function GlobalPathScreen({ now, mission, settings }: GlobalPathScreenPro
               sublabel={`${mission.sleigh.altitudeFt.toLocaleString()} FT`}
               redZoneStart={0.88}
               majorTicks={5}
+              theme={theme}
               className="h-full"
             />
           </div>

@@ -1,8 +1,8 @@
 /**
  * Reusable 3D console panel supporting distinct theme architectures:
- * - NORAD-66: 1960s riveted military rackmount panel with 4 slotted corner screws
- * - Modern Mission Control: Sleek glass panel with glowing cyan HUD L-bracket reticles
- * - Cozy North Pole: Walnut & double-bevel brushed brass molding with domed brass rivets
+ * - NORAD-66: 1960s riveted gunmetal military panel with 4 slotted corner screws
+ * - Modern Mission Control: Pure black SpaceX-style card with 1px hairline border & vertical cyan `|` title bar
+ * - Cozy North Pole: Aged oiled walnut bay with antique brass corner rivets & brass header plaque
  * - Silent Night Tech: Charcoal matte-glass card with wavy top snowdrift cap & frosted corner rime ice
  */
 
@@ -115,15 +115,7 @@ export function ConsolePanel({
         </svg>
       </div>
 
-      {/* Modern Mission Control: Glowing cyan L-bracket corner reticles */}
-      <div aria-hidden="true" className="theme-hud-brackets pointer-events-none">
-        <span className="hud-corner hud-tl" />
-        <span className="hud-corner hud-tr" />
-        <span className="hud-corner hud-bl" />
-        <span className="hud-corner hud-br" />
-      </div>
-
-      {/* NORAD-66 & Cozy North Pole: 4 machined corner screws / brass rivets */}
+      {/* NORAD-66 & Cozy North Pole: 4 machined corner screws / antique brass rivets */}
       <div aria-hidden="true" className="theme-corner-screws pointer-events-none">
         <span className="corner-screw screw-tl" />
         <span className="corner-screw screw-tr" />
@@ -133,7 +125,12 @@ export function ConsolePanel({
 
       <header className="relative z-10 flex items-center justify-between gap-2 pb-2 mb-2 border-b border-white/10 px-2">
         <div className="flex items-center gap-2 min-w-0">
-          <JewelLamp color={lampColor} active={lampActive} pulse={lampPulse} size="sm" />
+          {/* Modern Mission Control: SpaceX-style vertical cyan bar `|` */}
+          <span aria-hidden="true" className="theme-spacex-bar shrink-0" />
+          {/* Classic hardware jewel lamp (hidden in SpaceX UI) */}
+          <span className="theme-header-lamp shrink-0">
+            <JewelLamp color={lampColor} active={lampActive} pulse={lampPulse} size="sm" />
+          </span>
           <div className="min-w-0">
             <h2 className="font-display text-[11px] sm:text-xs font-extrabold tracking-[0.14em] uppercase truncate text-[var(--text-primary)]">
               {title}
