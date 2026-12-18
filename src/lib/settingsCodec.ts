@@ -43,8 +43,9 @@ export function sanitizeSettings(raw: unknown): AppSettings {
       ? Math.max(0, Math.min(1, obj.testFlightProgress))
       : DEFAULT_SETTINGS.testFlightProgress;
 
-  // In v1.0.0 only NORAD-66 is active while the other 3 single-page themes show Coming Soon.
-  const theme: ThemeId = 'norad-66';
+  // In v1.1.0 NORAD-66 and Cozy North Pole are active; the other 2 themes show Coming Soon.
+  const theme: ThemeId =
+    obj.theme === 'cozy-north-pole' ? 'cozy-north-pole' : 'norad-66';
 
   return {
     lat: validCoords ? Number(lat.toFixed(4)) : DEFAULT_SETTINGS.lat,

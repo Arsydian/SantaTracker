@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { ProximityBanner } from './components/effects/ProximityBanner';
 import { SettingsDrawer } from './components/settings/SettingsDrawer';
 import { NoradConsole } from './consoles/NoradConsole';
+import { NorthPoleConsole } from './consoles/NorthPoleConsole';
 import { useFlights } from './hooks/useFlights';
 import { useLiveClock } from './hooks/useLiveClock';
 import { useSettings } from './hooks/useSettings';
@@ -105,9 +106,9 @@ export function App() {
       data-crt-bloom={String(settings.crtBloom)}
       data-crt-glare={String(settings.crtGlare)}
       data-crt-vignette={String(settings.crtVignette)}
-      className={`h-screen w-screen overflow-hidden flex items-center justify-center relative bg-[#1b221e] ${
-        wall.chromeHidden ? 'cursor-none' : ''
-      }`}
+      className={`h-screen w-screen overflow-hidden flex items-center justify-center relative ${
+        settings.theme === 'cozy-north-pole' ? 'bg-[#1a0f08]' : 'bg-[#1b221e]'
+      } ${wall.chromeHidden ? 'cursor-none' : ''}`}
     >
       {/* Persistent hidden YouTube IFrame container mounted outside console scaling */}
       <div
@@ -138,23 +139,43 @@ export function App() {
           transform: `translate(${wall.burnInOffset.x}px, ${wall.burnInOffset.y}px) scale(${scale})`,
         }}
       >
-        <NoradConsole
-          now={now}
-          mission={mission}
-          settings={settings}
-          onUpdateSettings={updateSettings}
-          aircraft={flights.aircraft}
-          flightStatus={flights.status}
-          flightSource={flights.source}
-          flightError={flights.error}
-          weather={weather.weather}
-          weatherStatus={weather.status}
-          player={player}
-          inboundAlert={proximityAlertActive}
-          isFullscreen={wall.isFullscreen}
-          onToggleFullscreen={wall.toggleFullscreen}
-          onOpenSettings={() => setSettingsOpen(true)}
-        />
+        {settings.theme === 'cozy-north-pole' ? (
+          <NorthPoleConsole
+            now={now}
+            mission={mission}
+            settings={settings}
+            onUpdateSettings={updateSettings}
+            aircraft={flights.aircraft}
+            flightStatus={flights.status}
+            flightSource={flights.source}
+            flightError={flights.error}
+            weather={weather.weather}
+            weatherStatus={weather.status}
+            player={player}
+            inboundAlert={proximityAlertActive}
+            isFullscreen={wall.isFullscreen}
+            onToggleFullscreen={wall.toggleFullscreen}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        ) : (
+          <NoradConsole
+            now={now}
+            mission={mission}
+            settings={settings}
+            onUpdateSettings={updateSettings}
+            aircraft={flights.aircraft}
+            flightStatus={flights.status}
+            flightSource={flights.source}
+            flightError={flights.error}
+            weather={weather.weather}
+            weatherStatus={weather.status}
+            player={player}
+            inboundAlert={proximityAlertActive}
+            isFullscreen={wall.isFullscreen}
+            onToggleFullscreen={wall.toggleFullscreen}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        )}
       </div>
 
       <SettingsDrawer

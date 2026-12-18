@@ -72,4 +72,13 @@ describe('settingsCodec', () => {
     expect(clean.radarRangeNm).toBe(DEFAULT_SETTINGS.radarRangeNm);
     expect(clean.theme).toBe('norad-66');
   });
+
+  it('allows cozy-north-pole theme to round-trip cleanly', () => {
+    const shareUrl = encodeSettingsToUrl(
+      { ...DEFAULT_SETTINGS, theme: 'cozy-north-pole' },
+      'https://santa.example.com/',
+    );
+    const decoded = decodeSettingsFromSearch(new URL(shareUrl).search);
+    expect(decoded.settings?.theme).toBe('cozy-north-pole');
+  });
 });

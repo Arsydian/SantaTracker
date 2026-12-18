@@ -65,9 +65,8 @@ export const THEME_META: Record<ThemeId, ThemeMetaEntry> = {
   },
   'cozy-north-pole': {
     name: 'Cozy North Pole',
-    subtitle: 'Oiled Walnut Console, Brass Dials & Vinyl Turntable',
+    subtitle: 'Oiled Walnut Cabinet, Antique Brass Gauges & Split-Flap Clocks',
     swatchColors: ['#3d2112', '#c89b3c', '#f2e2bc'],
-    comingSoon: true,
   },
   'silent-night-tech': {
     name: 'Silent Night Tech',
