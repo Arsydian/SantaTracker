@@ -21,10 +21,13 @@ interface WorldObjects extends Objects {
 
 const worldTopology = worldTopologyRaw as unknown as Topology<WorldObjects>;
 
+const MAP_CENTER_LON = -96;
+
 const projection = geoMercator()
-  .scale(156)
-  .center([0, 23])
-  .translate([MAP_WIDTH / 2, MAP_HEIGHT * 0.56]);
+  .rotate([-MAP_CENTER_LON, 0])
+  .scale(158)
+  .center([0, 25])
+  .translate([MAP_WIDTH / 2, MAP_HEIGHT * 0.54]);
 
 const pathGenerator = geoPath(projection);
 
@@ -91,9 +94,13 @@ export function buildSolarTerminatorPath(now: Date): string {
   return pathGenerator(nightHemisphere) ?? '';
 }
 
+function toRotatedLon(lon: number): number {
+  return ((lon - MAP_CENTER_LON + 540) % 360) - 180;
+}
+
 /**
- * Builds smooth curved geodesic route SVG paths split cleanly at International Date Line
- * crossings (`|Δlon| > 180`), clamping extreme polar endpoints so paths never jump off-map.
+ * Builds smooth curved geodesic route SVG paths split cleanly at the rotated map
+ * edge seam (`|ΔrotLon| > 180`), clamping extreme polar endpoints cleanly.
  */
 export function buildMercatorRouteSegments(waypoints: SantaWaypoint[]): string[] {
   if (waypoints.length < 2) return [];
@@ -110,7 +117,7 @@ export function buildMercatorRouteSegments(waypoints: SantaWaypoint[]): string[]
       current = [coord];
     } else {
       const prev = waypoints[i - 1];
-      if (Math.abs(wp.lon - prev.lon) > 180) {
+      if (Math.abs(toRotatedLon(wp.lon) - toRotatedLon(prev.lon)) > 180) {
         if (current.length >= 2) groups.push(current);
         current = [coord];
       } else {

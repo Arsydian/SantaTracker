@@ -1,59 +1,63 @@
 /**
- * Transparent glowing Nixie digit overlay positioned inside the real photographic
- * dark smoked-glass Nixie windows of `/textures/norad-station-04-plate.jpg`.
+ * Transparent glowing Nixie digit overlay positioned inside each real photographic
+ * glass tube cylinder and colon bulb of `/textures/norad-station-04-plate.jpg`.
  */
 
 interface NixieDigitsOverlayProps {
   value: string;
+  /** Local pixel X centers for each character in `value`, aligned to the photo-plate bulbs. */
+  slotXs: readonly number[];
   onClick?: () => void;
   title?: string;
 }
 
 /**
- * Renders luminous orange-amber Nixie digits over the empty photographic Nixie glass cavity.
+ * Renders luminous thin-wire Nixie One digits aligned inside individual photographic tubes.
  */
-export function NixieDigitsOverlay({ value, onClick, title }: NixieDigitsOverlayProps) {
+export function NixieDigitsOverlay({
+  value,
+  slotXs,
+  onClick,
+  title,
+}: NixieDigitsOverlayProps) {
   const chars = value.split('');
-  const isLong = chars.length > 9;
   const Tag = onClick ? 'button' : 'div';
 
   return (
     <Tag
       {...(onClick ? { type: 'button' as const, onClick, title } : { title })}
-      className={`relative w-full h-full flex items-center justify-center px-2 select-none ${
+      className={`relative w-full h-full select-none ${
         onClick ? 'cursor-pointer hover:brightness-110' : ''
       }`}
       style={{ mixBlendMode: 'screen' }}
     >
       {chars.map((ch, i) => {
         const isColon = ch === ':';
+        const leftX = slotXs[i] ?? 0;
         return (
           <div
             key={`${i}-${isColon ? 'c' : 'd'}`}
-            className={`relative flex items-center justify-center h-full ${
-              isColon ? (isLong ? 'w-[10px]' : 'w-[14px]') : 'flex-1'
-            }`}
+            style={{ left: leftX }}
+            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
           >
             {!isColon && (
               <span
                 aria-hidden="true"
-                className={`font-mono-tech font-medium leading-none text-[#5a2b0d]/28 select-none ${
-                  isLong ? 'text-[35px]' : 'text-[42px]'
-                }`}
+                className="font-nixie text-[44px] font-normal leading-none text-[#5a260a]/25 select-none"
               >
                 8
               </span>
             )}
             <span
-              className={`absolute font-mono-tech leading-none animate-nixie-breathe ${
+              className={`font-nixie font-normal leading-none animate-nixie-breathe ${
                 isColon
-                  ? `${isLong ? 'text-[28px]' : 'text-[34px]'} font-bold -translate-y-[2px]`
-                  : `${isLong ? 'text-[35px]' : 'text-[42px]'} font-semibold`
+                  ? 'text-[36px] -translate-y-[2px]'
+                  : 'absolute text-[44px] translate-y-[1px]'
               }`}
               style={{
-                color: '#ffdfaa',
+                color: '#ffebd0',
                 textShadow:
-                  '0 0 4px #ffbe6b, 0 0 11px #ff7b14, 0 0 22px rgba(255, 110, 12, 0.85)',
+                  '0 0 3px #ffd08a, 0 0 10px #ff7a14, 0 0 20px rgba(255, 94, 0, 0.88)',
               }}
             >
               {ch}

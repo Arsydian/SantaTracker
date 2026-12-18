@@ -1,6 +1,7 @@
 /**
- * Pure transparent circular radar sweep & ADS-B target overlay positioned inside the
- * real machined-chrome PPI radar ring of `/textures/norad-station-04-plate.jpg`.
+ * Pure transparent circular radar sweep & ADS-B target overlay positioned across the
+ * full dark circular aperture of `/textures/norad-station-04-plate.jpg` with screen
+ * blending so the real printed 360-degree tick ring and chrome inner shadow stay crisp.
  */
 
 import { useEffect, useRef } from 'react';
@@ -45,7 +46,7 @@ function polarToScreen(
 }
 
 /**
- * Renders the 60 fps transparent green phosphor sweep and live ADS-B targets over the glass.
+ * Renders the 60 fps screen-blended green phosphor sweep and live ADS-B targets over the plate glass.
  */
 export function PpiRadarOverlay({
   aircraft,
@@ -109,25 +110,25 @@ export function PpiRadarOverlay({
 
       ctx.clearRect(0, 0, cssSize, cssSize);
 
-      // Clip cleanly to circular scope interior
+      // Clip cleanly to full circular radar aperture
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.clip();
 
-      // Subtle translucent emerald phosphor ambient radial glow (lets plate glass texture show through)
+      // Subtle green phosphor luminance wash (screen-blended so plate ticks & shadow show through)
       const bgGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, radius);
-      bgGrad.addColorStop(0, 'rgba(18, 66, 44, 0.34)');
-      bgGrad.addColorStop(0.65, 'rgba(8, 34, 22, 0.22)');
-      bgGrad.addColorStop(1, 'rgba(0, 0, 0, 0.10)');
+      bgGrad.addColorStop(0, 'rgba(18, 72, 46, 0.36)');
+      bgGrad.addColorStop(0.68, 'rgba(8, 36, 22, 0.22)');
+      bgGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, cssSize, cssSize);
 
-      // Etched concentric range rings & NM markers
+      // Concentric range rings & NM markers spanning the full radar radius
       const ringCount = 4;
       for (let i = 1; i <= ringCount; i++) {
         const r = (radius * i) / ringCount;
-        ctx.strokeStyle = i === ringCount ? 'rgba(134, 239, 172, 0.44)' : 'rgba(74, 222, 128, 0.26)';
-        ctx.lineWidth = i === ringCount ? 1.3 : 1;
+        ctx.strokeStyle = i === ringCount ? 'rgba(134, 239, 172, 0.36)' : 'rgba(74, 222, 128, 0.26)';
+        ctx.lineWidth = i === ringCount ? 1.2 : 1;
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.stroke();
@@ -135,14 +136,14 @@ export function PpiRadarOverlay({
         if (i < ringCount) {
           const nm = Math.round((s.radarRangeNm * i) / ringCount);
           ctx.font = '600 10px "Source Code Pro", monospace';
-          ctx.fillStyle = 'rgba(167, 243, 208, 0.68)';
+          ctx.fillStyle = 'rgba(167, 243, 208, 0.72)';
           ctx.textAlign = 'left';
           ctx.fillText(`${nm}`, cx + 4, cy - r + 11);
         }
       }
 
       // Crosshairs & 45-degree radial bearings
-      ctx.strokeStyle = 'rgba(74, 222, 128, 0.18)';
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.19)';
       ctx.lineWidth = 1;
       for (let deg = 0; deg < 180; deg += 45) {
         const rad = (deg * Math.PI) / 180;
@@ -162,7 +163,7 @@ export function PpiRadarOverlay({
       for (let i = 0; i < trailSteps; i++) {
         const a0 = ((sweepDeg - (i + 1) * (arcSpan / trailSteps) - 90) * Math.PI) / 180;
         const a1 = ((sweepDeg - i * (arcSpan / trailSteps) - 90) * Math.PI) / 180;
-        const alpha = (1 - i / trailSteps) * 0.28 * s.radarGain;
+        const alpha = (1 - i / trailSteps) * 0.3 * s.radarGain;
         ctx.fillStyle = `rgba(74, 222, 128, ${alpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(cx, cy);
@@ -172,7 +173,7 @@ export function PpiRadarOverlay({
       }
 
       const leadRad = ((sweepDeg - 90) * Math.PI) / 180;
-      ctx.strokeStyle = `rgba(209, 250, 229, ${Math.min(0.98, 0.78 * s.radarGain)})`;
+      ctx.strokeStyle = `rgba(209, 250, 229, ${Math.min(0.98, 0.82 * s.radarGain)})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
@@ -203,8 +204,8 @@ export function PpiRadarOverlay({
         if (plane.trackDeg !== null) {
           const vRad = (plane.trackDeg * Math.PI) / 180;
           ctx.strokeStyle = isSelected
-            ? 'rgba(255, 196, 92, 0.92)'
-            : `rgba(134, 239, 172, ${(0.58 * glowAlpha).toFixed(2)})`;
+            ? 'rgba(255, 196, 92, 0.95)'
+            : `rgba(134, 239, 172, ${(0.62 * glowAlpha).toFixed(2)})`;
           ctx.lineWidth = isSelected ? 1.6 : 1.1;
           ctx.beginPath();
           ctx.moveTo(pt.x, pt.y);
@@ -213,15 +214,15 @@ export function PpiRadarOverlay({
         }
 
         ctx.fillStyle = isSelected
-          ? 'rgba(255, 176, 66, 0.36)'
-          : `rgba(74, 222, 128, ${(0.32 * glowAlpha).toFixed(2)})`;
+          ? 'rgba(255, 176, 66, 0.42)'
+          : `rgba(74, 222, 128, ${(0.34 * glowAlpha).toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, isSelected ? 10 : 6.8 * s.radarGain, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = isSelected
           ? '#ffd18a'
-          : `rgba(225, 255, 236, ${Math.min(1, 0.95 * glowAlpha).toFixed(2)})`;
+          : `rgba(225, 255, 236, ${Math.min(1, 0.96 * glowAlpha).toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, isSelected ? 4 : 2.9, 0, Math.PI * 2);
         ctx.fill();
@@ -238,7 +239,7 @@ export function PpiRadarOverlay({
           ctx.font = '700 9.5px "Source Code Pro", monospace';
           ctx.fillStyle = isSelected
             ? '#ffd9a0'
-            : `rgba(187, 247, 208, ${(0.82 * glowAlpha).toFixed(2)})`;
+            : `rgba(187, 247, 208, ${(0.86 * glowAlpha).toFixed(2)})`;
           ctx.textAlign = 'left';
           ctx.fillText(plane.callsign || plane.hex.toUpperCase(), pt.x + 8, pt.y + 3);
         }
@@ -319,7 +320,7 @@ export function PpiRadarOverlay({
   return (
     <div
       className="crt-screen relative w-full h-full rounded-full overflow-hidden"
-      style={{ boxShadow: 'inset 0 0 18px rgba(0,0,0,0.45)' }}
+      style={{ mixBlendMode: 'screen' }}
     >
       <canvas
         ref={canvasRef}
@@ -329,7 +330,7 @@ export function PpiRadarOverlay({
       />
 
       {flightStatus === 'error' && (
-        <div className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded bg-red-950/85 border border-red-400/50 font-mono-tech text-[10px] text-red-200 whitespace-nowrap">
+        <div className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded bg-red-950/85 border border-red-400/50 font-mono-tech text-[10px] text-red-200 whitespace-nowrap">
           ADS-B LINK OFFLINE{flightError ? `: ${flightError}` : ''}
         </div>
       )}

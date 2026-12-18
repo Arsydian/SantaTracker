@@ -21,10 +21,14 @@ export interface PlateCircle {
 export const NORAD_LAYOUT = {
   header: {
     clockLeft: { x: 78, y: 72, w: 254, h: 70 } satisfies PlateRect,
+    /** Exact tube/colon X centers relative to clockLeft.x (H, H, :, M, M, :, S, S). */
+    clockLeftSlotXs: [27.5, 66.0, 88.5, 112.5, 147.0, 170.5, 192.0, 230.0] as const,
     clockLeftLabel: { x: 78, y: 45, w: 254, h: 20 } satisfies PlateRect,
     mainPlaque: { x: 454, y: 47, w: 1012, h: 50 } satisfies PlateRect,
-    subtitleRow: { x: 440, y: 105, w: 1040, h: 38 } satisfies PlateRect,
+    subtitleRow: { x: 430, y: 102, w: 1060, h: 42 } satisfies PlateRect,
     clockRight: { x: 1554, y: 72, w: 288, h: 70 } satisfies PlateRect,
+    /** Exact tube/colon X centers relative to clockRight.x (H, H, H, :, M, M, :, S, S). */
+    clockRightSlotXs: [21.5, 60.5, 97.0, 118.5, 141.0, 177.5, 201.5, 225.0, 261.0] as const,
     clockRightLabel: { x: 1554, y: 45, w: 288, h: 20 } satisfies PlateRect,
   },
   radar: {
@@ -33,9 +37,10 @@ export const NORAD_LAYOUT = {
     azLabel: { x: 49, y: 336, w: 110, h: 28 } satisfies PlateRect,
     altDial: { cx: 562, cy: 269, r: 32 } satisfies PlateCircle,
     altLabel: { x: 507, y: 336, w: 110, h: 28 } satisfies PlateRect,
-    /** Fits directly inside the real printed degree tick ring of the photo-plate. */
-    scope: { cx: 336, cy: 514, r: 218 } satisfies PlateCircle,
-    contactsPill: { x: 146, y: 792, w: 380, h: 28 } satisfies PlateRect,
+    /** Fills the entire dark radar aperture edge-to-edge up to the chrome bezel. */
+    scope: { cx: 334, cy: 528, r: 230 } satisfies PlateCircle,
+    contactsLabel: { x: 108, y: 794, w: 452, h: 18 } satisfies PlateRect,
+    contactsPill: { x: 108, y: 816, w: 452, h: 46, radius: 4 } satisfies PlateRect,
     knobs: {
       gain: { cx: 148, cy: 973, r: 46 } satisfies PlateCircle,
       range: { cx: 269, cy: 973, r: 46 } satisfies PlateCircle,

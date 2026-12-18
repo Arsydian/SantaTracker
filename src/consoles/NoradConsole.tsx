@@ -10,6 +10,7 @@ import { DialNeedleOverlay } from '../components/norad/DialNeedleOverlay';
 import { MercatorCrtOverlay } from '../components/norad/MercatorCrtOverlay';
 import { NixieDigitsOverlay } from '../components/norad/NixieDigitsOverlay';
 import { PpiRadarOverlay } from '../components/norad/PpiRadarOverlay';
+import { SplitFlapCard, type SplitFlapTone } from '../components/norad/SplitFlapCard';
 import { VuNeedleOverlay } from '../components/norad/VuNeedleOverlay';
 import { WaveformOverlay } from '../components/norad/WaveformOverlay';
 import type { FeedStatus } from '../hooks/useFlights';
@@ -134,28 +135,31 @@ function formatClockHhMmSs(now: Date, mode: 'utc' | 'local'): string {
 function formatMissionTimer(mission: MissionState): { label: string; value: string } {
   if (mission.phase === 'pre-launch') {
     const cd = mission.launchCountdown;
+    const totalHours = Math.floor(cd.totalSeconds / 3600);
+    if (totalHours <= 999) {
+      return {
+        label: 'T-MINUS LAUNCH (H:M:S):',
+        value: `${String(totalHours).padStart(3, '0')}:${pad2(cd.minutes)}:${pad2(cd.seconds)}`,
+      };
+    }
     return {
-      label: 'T-MINUS LAUNCH:',
-      value: `${pad2(cd.days)}:${pad2(cd.hours)}:${pad2(cd.minutes)}:${pad2(cd.seconds)}`,
+      label: 'T-MINUS LAUNCH (D:H:M):',
+      value: `${String(Math.min(999, cd.days)).padStart(3, '0')}:${pad2(cd.hours)}:${pad2(cd.minutes)}`,
     };
   }
 
   if (mission.phase === 'airborne') {
-    const eta = mission.sleigh.userFlyoverEtaSec;
-    if (eta !== null && eta > 0) {
-      const d = Math.floor(eta / 86400);
-      const h = Math.floor((eta % 86400) / 3600);
-      const m = Math.floor((eta % 3600) / 60);
-      const s = eta % 60;
-      return {
-        label: 'FLYOVER ETA:',
-        value: `${pad2(d)}:${pad2(h)}:${pad2(m)}:${pad2(s)}`,
-      };
-    }
-    return { label: 'FLYOVER ETA:', value: '00:00:00:00' };
+    const eta = mission.sleigh.userFlyoverEtaSec ?? 0;
+    const hrs = Math.min(999, Math.floor(eta / 3600));
+    const mins = Math.floor((eta % 3600) / 60);
+    const secs = eta % 60;
+    return {
+      label: 'FLYOVER ETA (H:M:S):',
+      value: `${String(hrs).padStart(3, '0')}:${pad2(mins)}:${pad2(secs)}`,
+    };
   }
 
-  return { label: 'MISSION COMPLETE:', value: '00:00:00:00' };
+  return { label: 'MISSION COMPLETE:', value: '000:00:00' };
 }
 
 interface KnobHotspotProps<T> {
@@ -351,14 +355,32 @@ export function NoradConsole({
       : Math.round(weather.temperatureC)
     : null;
 
-  const modeLabel =
-    mission.isSimulated
-      ? 'TEST FLIGHT'
+  const systemFlap: { value: string; tone: SplitFlapTone } = mission.isSimulated
+    ? { value: 'TEST MODE', tone: 'amber' }
+    : flightStatus === 'error' && weatherStatus === 'error'
+      ? { value: 'FEED OFFLINE', tone: 'red' }
+      : { value: 'LIVE TRACKER', tone: 'green' };
+
+  const hoursLeft = mission.launchCountdown.totalSeconds / 3600;
+  const modeFlap: { value: string; tone: SplitFlapTone } =
+    mission.phase === 'airborne' && inboundAlert
+      ? { value: 'INBOUND ALERT', tone: 'red' }
       : mission.phase === 'airborne'
-        ? 'ACTIVE TRACKING'
+        ? { value: 'SLEIGH AIRBORNE', tone: 'green' }
         : mission.phase === 'complete'
-          ? 'MISSION DEBRIEF'
-          : 'PRE-LAUNCH STBY';
+          ? { value: 'MISSION DONE', tone: 'green' }
+          : hoursLeft <= 1
+            ? { value: 'T-MINUS ALERT', tone: 'red' }
+            : hoursLeft <= 24
+              ? { value: 'LAUNCH PREP', tone: 'amber' }
+              : hoursLeft <= 72
+                ? { value: 'PRE-FLIGHT', tone: 'amber' }
+                : { value: 'COUNTDOWN', tone: 'amber' };
+
+  const sectorFlap: { value: string; tone: SplitFlapTone } = {
+    value: settings.locationLabel.toUpperCase(),
+    tone: 'white',
+  };
 
   const sleighStripText =
     mission.phase === 'airborne'
@@ -566,6 +588,7 @@ export function NoradConsole({
       <div style={rectStyle(NORAD_LAYOUT.header.clockLeft)}>
         <NixieDigitsOverlay
           value={clockStr}
+          slotXs={NORAD_LAYOUT.header.clockLeftSlotXs}
           onClick={() =>
             onUpdateSettings({ clockMode: settings.clockMode === 'utc' ? 'local' : 'utc' })
           }
@@ -581,22 +604,36 @@ export function NoradConsole({
       </div>
 
       <div
-        style={{ ...rectStyle(NORAD_LAYOUT.header.subtitleRow), ...silkStyle }}
-        className="pointer-events-none flex items-center justify-center gap-8 font-display text-[17px] font-extrabold tracking-[0.06em] uppercase"
+        style={rectStyle(NORAD_LAYOUT.header.subtitleRow)}
+        className="pointer-events-none flex items-center justify-center gap-6"
       >
-        <span>
-          SYSTEM:{' '}
-          <span style={{ color: '#14532d' }}>
-            {flightStatus === 'error' && weatherStatus === 'error' ? 'DEGRADED' : 'OPERATIONAL'}
+        <div className="flex items-center gap-2">
+          <span
+            style={silkStyle}
+            className="font-display text-[13px] font-extrabold tracking-[0.07em] uppercase"
+          >
+            SYSTEM:
           </span>
-        </span>
-        <span>
-          MODE:{' '}
-          <span style={{ color: mission.phase === 'airborne' ? '#14532d' : '#7c2d12' }}>
-            {modeLabel}
+          <SplitFlapCard value={systemFlap.value} tone={systemFlap.tone} minWidth={138} />
+        </div>
+        <div className="flex items-center gap-2">
+          <span
+            style={silkStyle}
+            className="font-display text-[13px] font-extrabold tracking-[0.07em] uppercase"
+          >
+            MODE:
           </span>
-        </span>
-        <span>SECTOR: {settings.locationLabel}</span>
+          <SplitFlapCard value={modeFlap.value} tone={modeFlap.tone} minWidth={154} />
+        </div>
+        <div className="flex items-center gap-2">
+          <span
+            style={silkStyle}
+            className="font-display text-[13px] font-extrabold tracking-[0.07em] uppercase"
+          >
+            SECTOR:
+          </span>
+          <SplitFlapCard value={sectorFlap.value} tone={sectorFlap.tone} minWidth={176} />
+        </div>
       </div>
 
       <div
@@ -607,7 +644,10 @@ export function NoradConsole({
       </div>
 
       <div style={rectStyle(NORAD_LAYOUT.header.clockRight)}>
-        <NixieDigitsOverlay value={missionTimer.value} />
+        <NixieDigitsOverlay
+          value={missionTimer.value}
+          slotXs={NORAD_LAYOUT.header.clockRightSlotXs}
+        />
       </div>
 
       {/* ==================== LEFT BAY: RADAR ==================== */}
@@ -669,21 +709,47 @@ export function NoradConsole({
         />
       </div>
 
+      {/* Recessed Digital Contacts Readout Slot matching SLEIGH-01 & TARGET */}
       <div
-        style={rectStyle(NORAD_LAYOUT.radar.contactsPill)}
-        className="pointer-events-none rounded-[3px] bg-[#141a17]/90 border border-[#3a453f] px-3 flex items-center justify-center gap-3 shadow-[0_2px_6px_rgba(0,0,0,0.45)]"
+        style={{ ...rectStyle(NORAD_LAYOUT.radar.contactsLabel), ...silkStyle }}
+        className="pointer-events-none flex items-center justify-between px-1 font-display text-[11px] font-extrabold tracking-[0.08em] uppercase"
       >
-        <span className="font-mono-tech text-[11px] font-bold text-[#86efac]">
-          CONTACTS: {filteredAircraft.length}
-        </span>
-        <span className="text-white/25">•</span>
-        <span className="font-mono-tech text-[11px] text-[#ffbe6b]">
-          RANGE: {settings.radarRangeNm} NM
-        </span>
-        <span className="text-white/25">•</span>
-        <span className="font-mono-tech text-[10px] uppercase text-[#cbd5d0]">
-          SRC: {flightSource.toUpperCase()}
-        </span>
+        <span>SECTOR AIRSPACE CONTACTS</span>
+        <span>RANGE: {settings.radarRangeNm} NM</span>
+      </div>
+      <div
+        style={{
+          ...rectStyle(NORAD_LAYOUT.radar.contactsPill),
+          background: 'linear-gradient(180deg, #505854 0%, #252b28 100%)',
+          boxShadow: '0 2px 6px rgba(0,0,0,0.5)',
+        }}
+        className="pointer-events-none rounded-[4px] border border-[#1d2320] p-[3px]"
+      >
+        <div
+          className="relative w-full h-full rounded-[2px] bg-[#160f09] px-3.5 flex items-center justify-between overflow-hidden"
+          style={{ boxShadow: 'inset 0 4px 10px rgba(0,0,0,0.95)' }}
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(125deg, rgba(255,255,255,0.08) 0%, transparent 42%)',
+            }}
+          />
+          <span
+            className="relative z-10 font-mono-tech text-[14.5px] font-bold tracking-wider truncate"
+            style={{
+              color: '#ffbe70',
+              textShadow: '0 0 9px rgba(255, 132, 24, 0.72)',
+            }}
+          >
+            CONTACTS: {filteredAircraft.length} • {flightStatus.toUpperCase()}
+          </span>
+          <span className="relative z-10 font-mono-tech text-[11px] font-semibold uppercase text-emerald-300/90 shrink-0 ml-2">
+            SRC: {flightSource.toUpperCase()}
+          </span>
+        </div>
       </div>
 
       <KnobHotspot
