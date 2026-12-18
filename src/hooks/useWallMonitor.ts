@@ -1,17 +1,12 @@
 /**
- * Wall Monitor Mode orchestrator: auto-cycles enabled screens, hides idle cursor/chrome,
- * acquires Screen Wake Lock, applies subtle OLED burn-in pixel shift, and handles fullscreen.
+ * Wall Monitor Kiosk Mode hook: hides idle cursor, acquires Screen Wake Lock,
+ * applies subtle OLED burn-in pixel shift, and handles fullscreen toggling.
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import type { ScreenId } from '../types/settings';
 
 interface UseWallMonitorOptions {
   wallMode: boolean;
-  cycleIntervalSec: number;
-  rotation: ScreenId[];
-  activeScreen: ScreenId;
-  onChangeScreen: (screen: ScreenId) => void;
   paused: boolean;
   autoHideChrome: boolean;
   wakeLockEnabled: boolean;
@@ -19,7 +14,6 @@ interface UseWallMonitorOptions {
 }
 
 export interface UseWallMonitorReturn {
-  cycleRemainingSec: number;
   chromeHidden: boolean;
   wakeLockActive: boolean;
   isFullscreen: boolean;
@@ -38,20 +32,16 @@ const BURN_IN_OFFSETS: readonly { x: number; y: number }[] = [
 ];
 
 /**
- * Coordinates automatic wall-monitor rotation, display wake lock, and idle chrome hiding.
+ * Manages Wall Monitor display wake lock, idle cursor hiding, OLED burn-in pixel shift,
+ * and browser fullscreen state for the single-page telemetry console.
  */
 export function useWallMonitor({
   wallMode,
-  cycleIntervalSec,
-  rotation,
-  activeScreen,
-  onChangeScreen,
   paused,
   autoHideChrome,
   wakeLockEnabled,
   burnInShiftEnabled,
 }: UseWallMonitorOptions): UseWallMonitorReturn {
-  const [cycleRemainingSec, setCycleRemainingSec] = useState(cycleIntervalSec);
   const [chromeHidden, setChromeHidden] = useState(false);
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(
@@ -59,33 +49,7 @@ export function useWallMonitor({
   );
   const [shiftIndex, setShiftIndex] = useState(0);
 
-  // Reset cycle timer whenever interval, screen, or wallMode changes.
-  useEffect(() => {
-    setCycleRemainingSec(cycleIntervalSec);
-  }, [cycleIntervalSec, activeScreen, wallMode]);
-
-  // Auto-cycle countdown timer.
-  useEffect(() => {
-    if (!wallMode || paused || rotation.length <= 1) {
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      setCycleRemainingSec((prev) => {
-        if (prev <= 1) {
-          const currentIdx = rotation.indexOf(activeScreen);
-          const nextIdx = currentIdx >= 0 ? (currentIdx + 1) % rotation.length : 0;
-          onChangeScreen(rotation[nextIdx]);
-          return cycleIntervalSec;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [wallMode, paused, rotation, activeScreen, onChangeScreen, cycleIntervalSec]);
-
-  // Auto-hide chrome & cursor after 5 seconds of mouse/keyboard inactivity in wall mode.
+  // Auto-hide pointer after 5 seconds of mouse/keyboard inactivity in Wall Mode.
   useEffect(() => {
     if (!wallMode || !autoHideChrome || paused) {
       setChromeHidden(false);
@@ -188,7 +152,6 @@ export function useWallMonitor({
   }, []);
 
   return {
-    cycleRemainingSec,
     chromeHidden,
     wakeLockActive,
     isFullscreen,

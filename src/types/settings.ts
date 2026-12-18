@@ -1,9 +1,7 @@
 /**
- * Settings schema, screen identifiers, theme definitions, and default configuration
- * for the NORAD-66 Santa & Airspace Telemetry Console.
+ * Settings schema, theme definitions, hardware dial ranges, and default configuration
+ * for the single-page NORAD-66 Santa & Airspace Telemetry Console.
  */
-
-export type ScreenId = 'countdown' | 'radar' | 'global' | 'tapedeck';
 
 export type ThemeId =
   | 'norad-66'
@@ -14,19 +12,24 @@ export type ThemeId =
 export type RadarRangeNm = 25 | 50 | 100 | 250;
 export type ProximityRadiusNm = 100 | 250 | 500;
 export type TempUnit = 'F' | 'C';
+export type ClockMode = 'utc' | 'local';
+export type RadarSweepRate = 'slow' | 'med' | 'fast';
+export type RadarMinAltFt = 0 | 5000 | 18000;
 
 export interface AppSettings {
   lat: number;
   lon: number;
   locationLabel: string;
   radarRangeNm: RadarRangeNm;
+  radarGain: number;
+  radarSweepRate: RadarSweepRate;
+  radarMinAltFt: RadarMinAltFt;
+  autoTrack: boolean;
+  clockMode: ClockMode;
   youtubePlaylist: string;
   theme: ThemeId;
   tempUnit: TempUnit;
   wallMode: boolean;
-  cycleIntervalSec: number;
-  /** null = automatic by mission phase (countdown+radar pre-launch, all 4 airborne). */
-  rotationScreens: ScreenId[] | null;
   autoHideChrome: boolean;
   wakeLock: boolean;
   burnInShift: boolean;
@@ -36,74 +39,41 @@ export interface AppSettings {
   crtVignette: boolean;
   proximityInterrupt: boolean;
   proximityRadiusNm: ProximityRadiusNm;
-  showTeletype: boolean;
   testFlightEnabled: boolean;
   testFlightProgress: number;
   testFlightNearUser: boolean;
 }
 
-export const ALL_SCREENS: readonly ScreenId[] = [
-  'countdown',
-  'radar',
-  'global',
-  'tapedeck',
-] as const;
+export interface ThemeMetaEntry {
+  name: string;
+  subtitle: string;
+  swatchColors: [string, string, string];
+  comingSoon?: boolean;
+}
 
-export const PRE_LAUNCH_DEFAULT_SCREENS: readonly ScreenId[] = ['countdown', 'radar'] as const;
-
-export const SCREEN_META: Record<
-  ScreenId,
-  { code: string; shortLabel: string; title: string; icon: string }
-> = {
-  countdown: {
-    code: '01',
-    shortLabel: 'COUNTDOWN',
-    title: 'Mission Countdown & Delivery Clock',
-    icon: 'timer',
-  },
-  radar: {
-    code: '02',
-    shortLabel: 'LOCAL RADAR',
-    title: 'Local Sector PPI Radar',
-    icon: 'radar',
-  },
-  global: {
-    code: '03',
-    shortLabel: 'GLOBAL PATH',
-    title: 'Global Flight Path & Altitude',
-    icon: 'public',
-  },
-  tapedeck: {
-    code: '04',
-    shortLabel: 'TAPE DECK',
-    title: 'Secure Comms Tape Deck RT-66',
-    icon: 'album',
-  },
-};
-
-export const THEME_META: Record<
-  ThemeId,
-  { name: string; subtitle: string; swatchColors: [string, string, string] }
-> = {
+export const THEME_META: Record<ThemeId, ThemeMetaEntry> = {
   'norad-66': {
     name: 'NORAD-66',
-    subtitle: '1960s 3D Military CRT & Nixie Console',
-    swatchColors: ['#1E252B', '#4ADE80', '#FF7A1A'],
+    subtitle: '1960s Seafoam-Steel CRT, Nixie & Apollo Annunciator Console',
+    swatchColors: ['#98a8a0', '#4ade80', '#ff8c1a'],
   },
   'modern-mission': {
     name: 'Modern Mission Control',
     subtitle: 'Pitch-Black Aerospace Telemetry & Cyan Flight Deck',
     swatchColors: ['#000000', '#1EC8F4', '#FF8C24'],
+    comingSoon: true,
   },
   'cozy-north-pole': {
     name: 'Cozy North Pole',
     subtitle: 'Oiled Walnut Console, Brass Dials & Vinyl Turntable',
     swatchColors: ['#3d2112', '#c89b3c', '#f2e2bc'],
+    comingSoon: true,
   },
   'silent-night-tech': {
     name: 'Silent Night Tech',
     subtitle: 'Frosted midnight glass with rime corners, C9 lights & sleigh flybys',
     swatchColors: ['#050608', '#38d9a9', '#ff3b30'],
+    comingSoon: true,
   },
 };
 
@@ -112,12 +82,15 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lon: -77.0365,
   locationLabel: 'WASHINGTON SECTOR',
   radarRangeNm: 50,
+  radarGain: 1,
+  radarSweepRate: 'med',
+  radarMinAltFt: 0,
+  autoTrack: true,
+  clockMode: 'utc',
   youtubePlaylist: '',
   theme: 'norad-66',
   tempUnit: 'F',
   wallMode: false,
-  cycleIntervalSec: 30,
-  rotationScreens: null,
   autoHideChrome: true,
   wakeLock: true,
   burnInShift: true,
@@ -127,7 +100,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   crtVignette: true,
   proximityInterrupt: true,
   proximityRadiusNm: 250,
-  showTeletype: true,
   testFlightEnabled: false,
   testFlightProgress: 0.45,
   testFlightNearUser: false,

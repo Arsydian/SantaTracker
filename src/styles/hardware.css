@@ -13,6 +13,18 @@
   background-size: cover;
 }
 
+.norad-bay {
+  background-color: #9eaca4;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.06) 100%),
+    url('/textures/norad-station-04-base.jpg');
+  background-size: cover;
+  background-position: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+}
+
 .hardware-panel {
   position: relative;
   background: var(--panel-bg);
@@ -24,7 +36,19 @@
 }
 
 /* Cozy North Pole: Antique brass outer molding & weathered brass nameplate plaques */
-[data-theme='cozy-north-pole'] .hardware-panel {
+[data-theme='cozy-north-pole'] .norad-bay {
+  background-color: #9eaca4;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.06) 100%),
+    url('/textures/norad-station-04-base.jpg');
+  background-size: cover;
+  background-position: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+}
+
+.hardware-panel {
   border-width: 2px;
 }
 

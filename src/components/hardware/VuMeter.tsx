@@ -11,6 +11,7 @@ interface VuMeterProps {
   value: number;
   readout?: string;
   muted?: boolean;
+  compact?: boolean;
   className?: string;
 }
 
@@ -58,6 +59,7 @@ export function VuMeter({
   value,
   readout,
   muted = false,
+  compact = false,
   className = '',
 }: VuMeterProps) {
   const clamped = muted ? 0 : Math.max(0, Math.min(100, value));
@@ -70,15 +72,17 @@ export function VuMeter({
   const redEnd = polarPt(VU_CENTER_X, VU_PIVOT_Y, VU_ARC_R - 3.5, 28);
 
   return (
-    <div className={`vu-bezel rounded-lg p-2 flex flex-col gap-1 min-h-0 ${className}`}>
-      <div className="flex items-center justify-between px-1">
-        <span className="font-display text-[10px] font-extrabold tracking-[0.16em] uppercase text-[var(--text-muted)]">
-          {label}
-        </span>
-        <span className="font-mono-tech text-[10px] font-bold text-[var(--accent)]">
-          {muted ? 'MUTED' : readout ?? '-20 dB'}
-        </span>
-      </div>
+    <div className={`vu-bezel rounded-lg ${compact ? 'p-1' : 'p-2'} flex flex-col gap-1 min-h-0 ${className}`}>
+      {!compact && (
+        <div className="flex items-center justify-between px-1">
+          <span className="font-display text-[10px] font-extrabold tracking-[0.16em] uppercase text-[var(--text-muted)]">
+            {label}
+          </span>
+          <span className="font-mono-tech text-[10px] font-bold text-[var(--accent)]">
+            {muted ? 'MUTED' : readout ?? '-20 dB'}
+          </span>
+        </div>
+      )}
 
       <div className="vu-face-frame rounded border border-black/80 overflow-hidden flex-1 min-h-0 flex items-center justify-center">
         <svg viewBox="0 0 320 155" preserveAspectRatio="xMidYMid meet" className="w-full h-full block">

@@ -3,12 +3,7 @@
  * and SLEIGH-01 position/telemetry interpolation.
  */
 
-import {
-  ALL_SCREENS,
-  PRE_LAUNCH_DEFAULT_SCREENS,
-  type AppSettings,
-  type ScreenId,
-} from '../types/settings';
+import type { AppSettings } from '../types/settings';
 import type {
   CountdownBreakdown,
   MissionPhase,
@@ -271,21 +266,6 @@ export function computeMissionState(now: Date, settings: AppSettings): MissionSt
     nextWaypoints: upcoming.slice(0, 6),
     routeWaypoints,
   };
-}
-
-/**
- * Returns the active wall-monitor screen rotation list.
- * Prior to Christmas Eve (and without Test Flight), defaults to Countdown + Local Radar;
- * once airborne, rotates through all 4 active console screens.
- */
-export function getEffectiveRotation(settings: AppSettings, phase: MissionPhase): ScreenId[] {
-  if (settings.rotationScreens && settings.rotationScreens.length > 0) {
-    return settings.rotationScreens;
-  }
-  if (phase === 'airborne') {
-    return [...ALL_SCREENS];
-  }
-  return [...PRE_LAUNCH_DEFAULT_SCREENS];
 }
 
 /**

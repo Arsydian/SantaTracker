@@ -3,27 +3,22 @@
  */
 
 import {
-  ALL_SCREENS,
   DEFAULT_SETTINGS,
   type AppSettings,
   type ProximityRadiusNm,
+  type RadarMinAltFt,
   type RadarRangeNm,
-  type ScreenId,
+  type RadarSweepRate,
   type ThemeId,
 } from '../types/settings';
 import { isValidLatLon } from './geo';
 
 const STORAGE_KEY = 'norad66.settings.v1';
 
-const VALID_THEMES = new Set<ThemeId>([
-  'norad-66',
-  'modern-mission',
-  'cozy-north-pole',
-  'silent-night-tech',
-]);
 const VALID_RANGES = new Set<RadarRangeNm>([25, 50, 100, 250]);
+const VALID_SWEEP_RATES = new Set<RadarSweepRate>(['slow', 'med', 'fast']);
+const VALID_MIN_ALTS = new Set<RadarMinAltFt>([0, 5000, 18000]);
 const VALID_PROX_RADII = new Set<ProximityRadiusNm>([100, 250, 500]);
-const VALID_SCREENS = new Set<ScreenId>(ALL_SCREENS);
 
 /**
  * Sanitizes an arbitrary partial settings object against defaults and valid bounds.
@@ -38,23 +33,18 @@ export function sanitizeSettings(raw: unknown): AppSettings {
   const lon = typeof obj.lon === 'number' ? obj.lon : DEFAULT_SETTINGS.lon;
   const validCoords = isValidLatLon(lat, lon);
 
-  const cycleIntervalRaw =
-    typeof obj.cycleIntervalSec === 'number' && Number.isFinite(obj.cycleIntervalSec)
-      ? Math.round(obj.cycleIntervalSec)
-      : DEFAULT_SETTINGS.cycleIntervalSec;
-
-  let rotationScreens: ScreenId[] | null = DEFAULT_SETTINGS.rotationScreens;
-  if (Array.isArray(obj.rotationScreens)) {
-    const filtered = obj.rotationScreens.filter(
-      (s): s is ScreenId => typeof s === 'string' && VALID_SCREENS.has(s as ScreenId),
-    );
-    rotationScreens = filtered.length > 0 ? Array.from(new Set(filtered)) : null;
-  }
+  const radarGainRaw =
+    typeof obj.radarGain === 'number' && Number.isFinite(obj.radarGain)
+      ? Math.max(0.4, Math.min(1.4, obj.radarGain))
+      : DEFAULT_SETTINGS.radarGain;
 
   const testFlightProgressRaw =
     typeof obj.testFlightProgress === 'number' && Number.isFinite(obj.testFlightProgress)
       ? Math.max(0, Math.min(1, obj.testFlightProgress))
       : DEFAULT_SETTINGS.testFlightProgress;
+
+  // In v1.0.0 only NORAD-66 is active while the other 3 single-page themes show Coming Soon.
+  const theme: ThemeId = 'norad-66';
 
   return {
     lat: validCoords ? Number(lat.toFixed(4)) : DEFAULT_SETTINGS.lat,
@@ -66,17 +56,26 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     radarRangeNm: VALID_RANGES.has(obj.radarRangeNm as RadarRangeNm)
       ? (obj.radarRangeNm as RadarRangeNm)
       : DEFAULT_SETTINGS.radarRangeNm,
+    radarGain: Number(radarGainRaw.toFixed(2)),
+    radarSweepRate: VALID_SWEEP_RATES.has(obj.radarSweepRate as RadarSweepRate)
+      ? (obj.radarSweepRate as RadarSweepRate)
+      : DEFAULT_SETTINGS.radarSweepRate,
+    radarMinAltFt: VALID_MIN_ALTS.has(obj.radarMinAltFt as RadarMinAltFt)
+      ? (obj.radarMinAltFt as RadarMinAltFt)
+      : DEFAULT_SETTINGS.radarMinAltFt,
+    autoTrack:
+      typeof obj.autoTrack === 'boolean' ? obj.autoTrack : DEFAULT_SETTINGS.autoTrack,
+    clockMode:
+      obj.clockMode === 'utc' || obj.clockMode === 'local'
+        ? obj.clockMode
+        : DEFAULT_SETTINGS.clockMode,
     youtubePlaylist:
       typeof obj.youtubePlaylist === 'string'
         ? obj.youtubePlaylist.trim().slice(0, 240)
         : DEFAULT_SETTINGS.youtubePlaylist,
-    theme: VALID_THEMES.has(obj.theme as ThemeId)
-      ? (obj.theme as ThemeId)
-      : DEFAULT_SETTINGS.theme,
+    theme,
     tempUnit: obj.tempUnit === 'C' || obj.tempUnit === 'F' ? obj.tempUnit : DEFAULT_SETTINGS.tempUnit,
     wallMode: typeof obj.wallMode === 'boolean' ? obj.wallMode : DEFAULT_SETTINGS.wallMode,
-    cycleIntervalSec: Math.max(10, Math.min(180, cycleIntervalRaw)),
-    rotationScreens,
     autoHideChrome:
       typeof obj.autoHideChrome === 'boolean'
         ? obj.autoHideChrome
@@ -97,8 +96,6 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     proximityRadiusNm: VALID_PROX_RADII.has(obj.proximityRadiusNm as ProximityRadiusNm)
       ? (obj.proximityRadiusNm as ProximityRadiusNm)
       : DEFAULT_SETTINGS.proximityRadiusNm,
-    showTeletype:
-      typeof obj.showTeletype === 'boolean' ? obj.showTeletype : DEFAULT_SETTINGS.showTeletype,
     testFlightEnabled:
       typeof obj.testFlightEnabled === 'boolean'
         ? obj.testFlightEnabled

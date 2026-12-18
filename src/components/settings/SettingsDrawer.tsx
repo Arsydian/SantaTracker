@@ -1,31 +1,28 @@
 /**
  * Themed slide-over "Calibration & Patch Panel" Settings Drawer.
- * Provides controls for location (Lat/Lon + Geolocation), radar range, YouTube Music playlist,
- * 4 themes, Wall Monitor mode, CRT patina & burn-in shift, proximity interrupt, teletype strip,
- * Diagnostics Test Flight preview, and Shareable URL export.
+ * Provides controls for location (Lat/Lon + Geolocation), radar range, clock mode,
+ * auto-track spotlight, YouTube Music playlist, theme preview (NORAD-66 active; others Coming Soon),
+ * Wall Monitor kiosk mode, CRT patina & burn-in shift, proximity interrupt, Diagnostics Test Flight,
+ * and Shareable URL export.
  */
 
 import { useEffect, useState } from 'react';
 import { isValidLatLon } from '../../lib/geo';
 import { extractPlaylistId } from '../../lib/youtube';
 import {
-  ALL_SCREENS,
-  SCREEN_META,
   THEME_META,
   type AppSettings,
+  type ClockMode,
   type ProximityRadiusNm,
   type RadarRangeNm,
-  type ScreenId,
   type ThemeId,
 } from '../../types/settings';
-import type { MissionPhase } from '../../types/telemetry';
 import { ToggleSwitch } from '../hardware/ToggleSwitch';
 
 interface SettingsDrawerProps {
   open: boolean;
   onClose: () => void;
   settings: AppSettings;
-  phase: MissionPhase;
   onUpdate: (patch: Partial<AppSettings>) => void;
   onResetDefaults: () => void;
   getShareUrl: () => string;
@@ -33,16 +30,15 @@ interface SettingsDrawerProps {
 
 const RADAR_RANGES: readonly RadarRangeNm[] = [25, 50, 100, 250];
 const PROX_RADII: readonly ProximityRadiusNm[] = [100, 250, 500];
-const CYCLE_INTERVALS = [15, 20, 30, 45, 60, 90, 120];
+const CLOCK_MODES: readonly ClockMode[] = ['utc', 'local'];
 
 /**
- * Renders the slide-over Settings drawer styled with the active theme's hardware palette.
+ * Renders the slide-over Settings drawer opened from the blinking SETTINGS annunciator tile.
  */
 export function SettingsDrawer({
   open,
   onClose,
   settings,
-  phase,
   onUpdate,
   onResetDefaults,
   getShareUrl,
@@ -131,21 +127,6 @@ export function SettingsDrawer({
         onUpdate({ youtubePlaylist: val.trim() });
       }
     }
-  };
-
-  const effectiveRotation =
-    settings.rotationScreens ??
-    (phase === 'airborne' ? [...ALL_SCREENS] : (['countdown', 'radar'] as ScreenId[]));
-
-  const toggleRotationScreen = (screen: ScreenId) => {
-    const exists = effectiveRotation.includes(screen);
-    let next = exists
-      ? effectiveRotation.filter((s) => s !== screen)
-      : [...effectiveRotation, screen];
-    if (next.length === 0) {
-      next = [screen];
-    }
-    onUpdate({ rotationScreens: next });
   };
 
   const handleCopyShareUrl = async () => {
@@ -281,10 +262,10 @@ export function SettingsDrawer({
             )}
           </section>
 
-          {/* 2. Radar & Units */}
+          {/* 2. Radar, Clock & Units */}
           <section className="space-y-2.5 pt-3 border-t border-white/10">
             <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[var(--accent)]">
-              2. RADAR &amp; WEATHER TELEMETRY
+              2. RADAR, CLOCK &amp; TELEMETRY
             </h3>
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono-tech text-[11px] text-[var(--text-primary)]">
@@ -303,6 +284,28 @@ export function SettingsDrawer({
                     }`}
                   >
                     {r}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono-tech text-[11px] text-[var(--text-primary)]">
+                CLOCK DISPLAY
+              </span>
+              <div className="flex gap-1">
+                {CLOCK_MODES.map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => onUpdate({ clockMode: mode })}
+                    className={`tactile-btn px-3 py-1 rounded font-mono-tech text-[11px] uppercase cursor-pointer ${
+                      settings.clockMode === mode
+                        ? 'bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent)]'
+                        : 'bg-black/40 text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {mode}
                   </button>
                 ))}
               </div>
@@ -329,6 +332,13 @@ export function SettingsDrawer({
                 ))}
               </div>
             </div>
+
+            <ToggleSwitch
+              checked={settings.autoTrack}
+              onChange={(val) => onUpdate({ autoTrack: val })}
+              label="Auto-Track Closest Contact"
+              description="Automatically locks TARGET strip & azimuth/altitude dials onto nearest radar blip."
+            />
           </section>
 
           {/* 3. YouTube Music Playlist */}
@@ -360,7 +370,7 @@ export function SettingsDrawer({
             </div>
           </section>
 
-          {/* 4. Theme Selector */}
+          {/* 4. Console Theme */}
           <section className="space-y-2.5 pt-3 border-t border-white/10">
             <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[var(--accent)]">
               4. CONSOLE THEME
@@ -369,20 +379,33 @@ export function SettingsDrawer({
               {(Object.keys(THEME_META) as ThemeId[]).map((id) => {
                 const meta = THEME_META[id];
                 const active = settings.theme === id;
+                const disabled = Boolean(meta.comingSoon);
                 return (
                   <button
                     key={id}
                     type="button"
-                    onClick={() => onUpdate({ theme: id })}
-                    className={`tactile-btn p-2.5 rounded-md flex items-center justify-between gap-3 text-left cursor-pointer ${
-                      active
-                        ? 'bg-[var(--accent-soft)] border-[var(--accent)]'
-                        : 'bg-black/35'
+                    disabled={disabled}
+                    onClick={() => {
+                      if (!disabled) onUpdate({ theme: id });
+                    }}
+                    className={`tactile-btn p-2.5 rounded-md flex items-center justify-between gap-3 text-left ${
+                      disabled
+                        ? 'bg-black/25 opacity-55 cursor-not-allowed'
+                        : active
+                          ? 'bg-[var(--accent-soft)] border-[var(--accent)] cursor-pointer'
+                          : 'bg-black/35 cursor-pointer'
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="font-display text-xs font-extrabold tracking-wider uppercase text-[var(--text-primary)]">
-                        {meta.name}
+                      <div className="flex items-center gap-2">
+                        <span className="font-display text-xs font-extrabold tracking-wider uppercase text-[var(--text-primary)]">
+                          {meta.name}
+                        </span>
+                        {disabled && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 font-mono-tech text-[9px] font-bold uppercase text-amber-300">
+                            COMING SOON
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px] text-[var(--text-muted)] truncate">
                         {meta.subtitle}
@@ -403,76 +426,22 @@ export function SettingsDrawer({
             </div>
           </section>
 
-          {/* 5. Wall Monitor Mode */}
+          {/* 5. Wall Monitor Kiosk Mode */}
           <section className="space-y-2.5 pt-3 border-t border-white/10">
             <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[var(--accent)]">
-              5. WALL MONITOR MODE
+              5. WALL MONITOR KIOSK MODE
             </h3>
             <ToggleSwitch
               checked={settings.wallMode}
               onChange={(val) => onUpdate({ wallMode: val })}
-              label="Auto-Cycle Pages (Wall Mode)"
-              description="Rotates selected screens continuously for 1080p/4K wall TVs."
+              label="Wall Monitor Kiosk Mode"
+              description="Locks 16:9 station display for 1080p/4K wall TVs with idle cursor hiding & Wake Lock."
             />
-
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono-tech text-[11px] text-[var(--text-primary)]">
-                CYCLE INTERVAL
-              </span>
-              <select
-                value={settings.cycleIntervalSec}
-                onChange={(e) => onUpdate({ cycleIntervalSec: Number(e.target.value) })}
-                className="px-2.5 py-1 rounded bg-black/55 border border-[var(--panel-border)] font-mono-tech text-xs text-[var(--text-primary)]"
-              >
-                {CYCLE_INTERVALS.map((sec) => (
-                  <option key={sec} value={sec}>
-                    {sec} SECONDS
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
-                  SCREENS IN ROTATION
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onUpdate({ rotationScreens: null })}
-                  className="font-mono-tech text-[10px] text-[var(--accent)] hover:underline cursor-pointer"
-                >
-                  {settings.rotationScreens === null ? 'AUTO (BY PHASE)' : 'RESET TO AUTO'}
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {ALL_SCREENS.map((id) => {
-                  const checked = effectiveRotation.includes(id);
-                  return (
-                    <label
-                      key={id}
-                      className="flex items-center gap-2 px-2 py-1.5 rounded bg-black/30 border border-[var(--panel-border)] cursor-pointer"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleRotationScreen(id)}
-                        className="accent-[var(--accent)]"
-                      />
-                      <span className="font-mono-tech text-[10px] uppercase text-[var(--text-primary)]">
-                        {SCREEN_META[id].shortLabel}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-
             <ToggleSwitch
               checked={settings.autoHideChrome}
               onChange={(val) => onUpdate({ autoHideChrome: val })}
-              label="Auto-Hide Chrome & Cursor"
-              description="Fades top bar and pointer after 5s idle in Wall Mode."
+              label="Auto-Hide Idle Pointer"
+              description="Hides cursor after 5 seconds of inactivity while Wall Mode is active."
             />
             <ToggleSwitch
               checked={settings.wakeLock}
@@ -517,16 +486,16 @@ export function SettingsDrawer({
             </div>
           </section>
 
-          {/* 7. Alerts & Teletype */}
+          {/* 7. Proximity Interrupt */}
           <section className="space-y-2 pt-3 border-t border-white/10">
             <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[var(--accent)]">
-              7. MISSION ALERTS &amp; TELETYPE
+              7. PROXIMITY INTERRUPT ALERT
             </h3>
             <ToggleSwitch
               checked={settings.proximityInterrupt}
               onChange={(val) => onUpdate({ proximityInterrupt: val })}
-              label="Santa Inbound Proximity Interrupt"
-              description="Pauses rotation and locks Local Radar when SLEIGH-01 approaches."
+              label="Santa Inbound Proximity Alert"
+              description="Flashes alert banner & annunciator when SLEIGH-01 approaches your sector."
             />
             {settings.proximityInterrupt && (
               <div className="flex items-center justify-between gap-2 pl-2">
@@ -551,17 +520,6 @@ export function SettingsDrawer({
                 </div>
               </div>
             )}
-            <ToggleSwitch
-              checked={settings.showTeletype}
-              disabled={settings.theme === 'cozy-north-pole'}
-              onChange={(val) => onUpdate({ showTeletype: val })}
-              label="1960s Teletype Dispatch Strip"
-              description={
-                settings.theme === 'cozy-north-pole'
-                  ? 'Hidden in Cozy North Pole theme for period authenticity.'
-                  : 'Scrolling bottom ticker for live radar & sleigh dispatches.'
-              }
-            />
           </section>
 
           {/* 8. Diagnostics Test Flight */}

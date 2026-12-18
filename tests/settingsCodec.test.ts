@@ -1,6 +1,6 @@
 /**
  * Unit tests for settings codec serialization, shareable URL round-tripping,
- * `?mode=wall` overrides, and malformed-token sanitization.
+ * `?mode=wall` overrides, hardware dial bounds, and malformed-token sanitization.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -18,9 +18,12 @@ describe('settingsCodec', () => {
       lat: 47.6062,
       lon: -122.3321,
       locationLabel: 'SEATTLE SECTOR',
-      theme: 'silent-night-tech',
+      clockMode: 'local',
+      radarGain: 1.2,
+      radarSweepRate: 'fast',
+      radarMinAltFt: 18000,
+      autoTrack: false,
       wallMode: true,
-      cycleIntervalSec: 45,
       youtubePlaylist: 'https://music.youtube.com/playlist?list=PLHolidayTest12345',
       crtScanlines: false,
     };
@@ -33,8 +36,12 @@ describe('settingsCodec', () => {
     expect(decoded.settings?.lat).toBe(47.6062);
     expect(decoded.settings?.lon).toBe(-122.3321);
     expect(decoded.settings?.locationLabel).toBe('SEATTLE SECTOR');
-    expect(decoded.settings?.theme).toBe('silent-night-tech');
-    expect(decoded.settings?.cycleIntervalSec).toBe(45);
+    expect(decoded.settings?.clockMode).toBe('local');
+    expect(decoded.settings?.radarGain).toBe(1.2);
+    expect(decoded.settings?.radarSweepRate).toBe('fast');
+    expect(decoded.settings?.radarMinAltFt).toBe(18000);
+    expect(decoded.settings?.autoTrack).toBe(false);
+    expect(decoded.settings?.theme).toBe('norad-66');
     expect(decoded.settings?.crtScanlines).toBe(false);
   });
 
@@ -44,19 +51,25 @@ describe('settingsCodec', () => {
     expect(decoded.wallModeOverride).toBe(true);
   });
 
-  it('clamps and sanitizes out-of-range fields', () => {
+  it('clamps and sanitizes out-of-range fields and coerces Coming Soon themes to norad-66', () => {
     const clean = sanitizeSettings({
       lat: 999,
       lon: -500,
-      cycleIntervalSec: 2,
+      radarGain: 9.5,
+      radarSweepRate: 'warp',
+      radarMinAltFt: 1234,
+      clockMode: 'mars',
       radarRangeNm: 999,
-      theme: 'unknown-theme',
+      theme: 'silent-night-tech',
     });
 
     expect(clean.lat).toBe(DEFAULT_SETTINGS.lat);
     expect(clean.lon).toBe(DEFAULT_SETTINGS.lon);
-    expect(clean.cycleIntervalSec).toBe(10);
+    expect(clean.radarGain).toBe(1.4);
+    expect(clean.radarSweepRate).toBe(DEFAULT_SETTINGS.radarSweepRate);
+    expect(clean.radarMinAltFt).toBe(DEFAULT_SETTINGS.radarMinAltFt);
+    expect(clean.clockMode).toBe(DEFAULT_SETTINGS.clockMode);
     expect(clean.radarRangeNm).toBe(DEFAULT_SETTINGS.radarRangeNm);
-    expect(clean.theme).toBe(DEFAULT_SETTINGS.theme);
+    expect(clean.theme).toBe('norad-66');
   });
 });

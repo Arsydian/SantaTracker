@@ -114,6 +114,26 @@
   animation: lamp-pulse 1.5s ease-in-out infinite;
 }
 
+@keyframes annunciator-blink {
+  0%,
+  100% {
+    filter: brightness(1.06);
+    box-shadow:
+      inset 0 0 18px rgba(255, 224, 150, 0.55),
+      0 0 14px rgba(255, 192, 96, 0.72);
+  }
+  50% {
+    filter: brightness(0.68);
+    box-shadow:
+      inset 0 0 8px rgba(120, 80, 30, 0.35),
+      0 0 2px rgba(255, 192, 96, 0.2);
+  }
+}
+
+.animate-annunciator-blink {
+  animation: annunciator-blink 1.2s ease-in-out infinite;
+}
+
 .animate-nixie-breathe {
   animation: nixie-breathe 2.4s ease-in-out infinite;
 }
@@ -230,7 +250,8 @@
   [data-theme='silent-night-tech'].chassis-bg::before,
   .xmas-bulb-even,
   .xmas-bulb-odd,
-  .sleigh-flyby-actor {
+  .sleigh-flyby-actor,
+  .animate-annunciator-blink {
     animation: none;
   }
 }

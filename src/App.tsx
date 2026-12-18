@@ -1,53 +1,49 @@
 /**
- * Root application component for NORAD-66 Santa & Airspace Telemetry Console.
- * Wires persistent YouTube playback, live ADS-B & Open-Meteo polling, Wall Monitor auto-cycling,
- * Proximity Interrupt alerts, 4 visual themes, and all 5 animated 16:9 screens.
+ * Root application component for the NORAD-66 Santa & Airspace Telemetry Console.
+ * Scales the locked 1920x1080 single-page console with CSS `contain` fitting inside any
+ * 16:9 or non-16:9 viewport, mounts the persistent hidden YouTube IFrame Player,
+ * polls live ADS-B & Open-Meteo feeds, and wires Wall Monitor mode & Settings.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ProximityBanner } from './components/effects/ProximityBanner';
-import { SnowDriftsOverlay } from './components/effects/SnowDriftsOverlay';
-import { TeletypeStrip } from './components/layout/TeletypeStrip';
-import { TopConsoleBar } from './components/layout/TopConsoleBar';
 import { SettingsDrawer } from './components/settings/SettingsDrawer';
-import { useDispatchLog } from './hooks/useDispatchLog';
+import { NoradConsole } from './consoles/NoradConsole';
 import { useFlights } from './hooks/useFlights';
 import { useLiveClock } from './hooks/useLiveClock';
 import { useSettings } from './hooks/useSettings';
 import { useWallMonitor } from './hooks/useWallMonitor';
 import { useWeather } from './hooks/useWeather';
 import { useYouTubePlayer } from './hooks/useYouTubePlayer';
-import { getEffectiveRotation } from './lib/mission';
-import { CountdownScreen } from './screens/CountdownScreen';
-import { GlobalPathScreen } from './screens/GlobalPathScreen';
-import { LocalRadarScreen } from './screens/LocalRadarScreen';
-import { TapeDeckScreen } from './screens/TapeDeckScreen';
-import { ALL_SCREENS, type ScreenId } from './types/settings';
+
+const CONSOLE_WIDTH = 1920;
+const CONSOLE_HEIGHT = 1080;
+
+function computeContainScale(): number {
+  if (typeof window === 'undefined') return 1;
+  return Math.min(window.innerWidth / CONSOLE_WIDTH, window.innerHeight / CONSOLE_HEIGHT);
+}
 
 /**
- * Main NORAD-66 console layout and state coordinator.
+ * Main NORAD-66 single-page telemetry console and state coordinator.
  */
 export function App() {
   const { settings, updateSettings, resetDefaults, getShareUrl } = useSettings();
   const { now, mission } = useLiveClock(settings);
-  const [activeScreen, setActiveScreen] = useState<ScreenId>('countdown');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [proximityDismissed, setProximityDismissed] = useState(false);
+  const [scale, setScale] = useState<number>(() => computeContainScale());
 
-  const { events, logSectorDelta } = useDispatchLog(mission, settings.locationLabel);
-  const flights = useFlights(
-    settings.lat,
-    settings.lon,
-    settings.radarRangeNm,
-    logSectorDelta,
-  );
+  const flights = useFlights(settings.lat, settings.lon, settings.radarRangeNm);
   const weather = useWeather(settings.lat, settings.lon);
   const player = useYouTubePlayer(settings.youtubePlaylist);
 
-  const effectiveRotation = useMemo(
-    () => getEffectiveRotation(settings, mission.phase),
-    [settings, mission.phase],
-  );
+  // Recompute `contain` transform scale cleanly on viewport resize.
+  useEffect(() => {
+    const onResize = () => setScale(computeContainScale());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   // Proximity Interrupt: triggers when SLEIGH-01 is airborne inside the configured radius.
   const withinProximity =
@@ -55,7 +51,6 @@ export function App() {
     settings.proximityInterrupt &&
     mission.sleigh.distanceToUserNm <= settings.proximityRadiusNm;
 
-  // Reset dismiss latch once Santa leaves the proximity zone.
   useEffect(() => {
     if (!withinProximity) {
       setProximityDismissed(false);
@@ -64,28 +59,15 @@ export function App() {
 
   const proximityAlertActive = withinProximity && !proximityDismissed;
 
-  // Automatically jump to Local Radar when proximity alert activates.
-  const prevAlertRef = useRef(false);
-  useEffect(() => {
-    if (proximityAlertActive && !prevAlertRef.current) {
-      setActiveScreen('radar');
-    }
-    prevAlertRef.current = proximityAlertActive;
-  }, [proximityAlertActive]);
-
   const wall = useWallMonitor({
     wallMode: settings.wallMode,
-    cycleIntervalSec: settings.cycleIntervalSec,
-    rotation: effectiveRotation,
-    activeScreen,
-    onChangeScreen: setActiveScreen,
     paused: settingsOpen || proximityAlertActive,
     autoHideChrome: settings.autoHideChrome,
     wakeLockEnabled: settings.wakeLock,
     burnInShiftEnabled: settings.burnInShift,
   });
 
-  // Global keyboard shortcuts (disabled when typing in inputs/textareas/selects).
+  // Global keyboard shortcuts (disabled when typing inside inputs/selects).
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -98,12 +80,7 @@ export function App() {
         return;
       }
 
-      if (e.key >= '1' && e.key <= '4') {
-        const idx = Number(e.key) - 1;
-        if (ALL_SCREENS[idx]) {
-          setActiveScreen(ALL_SCREENS[idx]);
-        }
-      } else if (e.key === 'w' || e.key === 'W') {
+      if (e.key === 'w' || e.key === 'W') {
         updateSettings({ wallMode: !settings.wallMode });
       } else if (e.key === 'f' || e.key === 'F') {
         wall.toggleFullscreen();
@@ -128,14 +105,11 @@ export function App() {
       data-crt-bloom={String(settings.crtBloom)}
       data-crt-glare={String(settings.crtGlare)}
       data-crt-vignette={String(settings.crtVignette)}
-      className={`chassis-bg h-screen w-screen overflow-hidden flex flex-col relative ${
+      className={`h-screen w-screen overflow-hidden flex items-center justify-center relative bg-[#1b221e] ${
         wall.chromeHidden ? 'cursor-none' : ''
       }`}
     >
-      {/* Silent Night Tech: Fixed asymmetric moonlit corner snowbank drifts */}
-      {settings.theme === 'silent-night-tech' && <SnowDriftsOverlay />}
-
-      {/* Persistent hidden YouTube IFrame container — never unmounts on screen cycle */}
+      {/* Persistent hidden YouTube IFrame container mounted outside console scaling */}
       <div
         aria-hidden="true"
         className="fixed -left-[9999px] -top-[9999px] w-72 h-40 opacity-0 pointer-events-none"
@@ -143,107 +117,50 @@ export function App() {
         <div id={player.containerId} />
       </div>
 
-      {/* Burn-in protection micro-shift wrapper */}
-      <div
-        className="relative z-10 flex-1 min-h-0 flex flex-col transition-transform duration-1000"
-        style={{
-          transform: `translate(${wall.burnInOffset.x}px, ${wall.burnInOffset.y}px)`,
-        }}
-      >
-        <TopConsoleBar
-          activeScreen={activeScreen}
-          onSelectScreen={setActiveScreen}
-          theme={settings.theme}
-          phase={mission.phase}
-          isSimulated={mission.isSimulated}
-          now={now}
-          locationLabel={settings.locationLabel}
-          wallMode={settings.wallMode}
-          onToggleWallMode={() => updateSettings({ wallMode: !settings.wallMode })}
-          cycleRemainingSec={wall.cycleRemainingSec}
-          cycleIntervalSec={settings.cycleIntervalSec}
-          rotation={effectiveRotation}
-          chromeHidden={wall.chromeHidden}
-          isFullscreen={wall.isFullscreen}
-          onToggleFullscreen={wall.toggleFullscreen}
-          onOpenSettings={() => setSettingsOpen(true)}
-          musicPlaying={player.isPlaying}
-          musicTitle={player.trackTitle}
-          hasPlaylist={Boolean(player.playlistId)}
-        />
-
-        {proximityAlertActive && (
+      {/* Floating Inbound Proximity Banner overlay (never shifts 1920x1080 console grid) */}
+      {proximityAlertActive && (
+        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-40 w-[min(56rem,94vw)]">
           <ProximityBanner
             distanceNm={mission.sleigh.distanceToUserNm}
             etaSec={mission.sleigh.userFlyoverEtaSec}
             isSimulated={mission.isSimulated}
             onDismiss={() => setProximityDismissed(true)}
           />
-        )}
+        </div>
+      )}
 
-        {/* Active Dashboard Screen Viewport (16:9 no-scroll) */}
-        <main
-          className={`flex-1 min-h-0 flex flex-col overflow-hidden ${
-            settings.theme === 'silent-night-tech' && !wall.chromeHidden ? 'pt-6' : ''
-          }`}
-        >
-          {activeScreen === 'countdown' && (
-            <CountdownScreen
-              now={now}
-              mission={mission}
-              settings={settings}
-              weather={weather.weather}
-              weatherStatus={weather.status}
-              flightStatus={flights.status}
-              flightCount={flights.aircraft.length}
-              musicPlaying={player.isPlaying}
-              hasPlaylist={Boolean(player.playlistId)}
-              wakeLockActive={wall.wakeLockActive}
-            />
-          )}
-
-          {activeScreen === 'radar' && (
-            <LocalRadarScreen
-              settings={settings}
-              onChangeRange={(r) => updateSettings({ radarRangeNm: r })}
-              mission={mission}
-              aircraft={flights.aircraft}
-              flightStatus={flights.status}
-              flightSource={flights.source}
-              flightError={flights.error}
-              weather={weather.weather}
-              events={events}
-            />
-          )}
-
-          {activeScreen === 'global' && (
-            <GlobalPathScreen
-              now={now}
-              mission={mission}
-              settings={settings}
-              theme={settings.theme}
-            />
-          )}
-
-          {activeScreen === 'tapedeck' && (
-            <TapeDeckScreen
-              player={player}
-              theme={settings.theme}
-              onOpenSettings={() => setSettingsOpen(true)}
-            />
-          )}
-        </main>
-
-        {settings.showTeletype && settings.theme !== 'cozy-north-pole' && (
-          <TeletypeStrip events={events} chromeHidden={wall.chromeHidden} />
-        )}
+      {/* Centered 1920x1080 Console Chassis scaled cleanly with `contain` + burn-in shift */}
+      <div
+        className="origin-center transition-transform duration-1000"
+        style={{
+          width: CONSOLE_WIDTH,
+          height: CONSOLE_HEIGHT,
+          transform: `translate(${wall.burnInOffset.x}px, ${wall.burnInOffset.y}px) scale(${scale})`,
+        }}
+      >
+        <NoradConsole
+          now={now}
+          mission={mission}
+          settings={settings}
+          onUpdateSettings={updateSettings}
+          aircraft={flights.aircraft}
+          flightStatus={flights.status}
+          flightSource={flights.source}
+          flightError={flights.error}
+          weather={weather.weather}
+          weatherStatus={weather.status}
+          player={player}
+          inboundAlert={proximityAlertActive}
+          isFullscreen={wall.isFullscreen}
+          onToggleFullscreen={wall.toggleFullscreen}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
       </div>
 
       <SettingsDrawer
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         settings={settings}
-        phase={mission.phase}
         onUpdate={updateSettings}
         onResetDefaults={resetDefaults}
         getShareUrl={getShareUrl}
@@ -251,4 +168,5 @@ export function App() {
     </div>
   );
 }
+
 export default App;

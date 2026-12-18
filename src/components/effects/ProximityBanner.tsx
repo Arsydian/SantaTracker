@@ -37,7 +37,7 @@ export function ProximityBanner({
             RANGE: {Math.round(distanceNm)} NM • ETA {formatDurationCompact(etaSec)}
           </span>
           <span className="font-mono-tech text-[11px] text-red-100/80 hidden md:inline">
-            WALL CYCLE PAUSED — LOCKED TO LOCAL SECTOR RADAR
+            SLEIGH-01 ENTERING HOME SECTOR — TRACKING ACTIVE
           </span>
         </div>
       </div>
@@ -47,7 +47,7 @@ export function ProximityBanner({
         onClick={onDismiss}
         className="tactile-btn px-2.5 py-1 rounded bg-black/55 text-[10px] font-display font-bold tracking-widest uppercase text-amber-200 shrink-0 cursor-pointer"
       >
-        DISMISS / RESUME CYCLE
+        DISMISS ALERT
       </button>
     </div>
   );
