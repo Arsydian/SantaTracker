@@ -6,6 +6,8 @@
 
 import { ALL_SCREENS, SCREEN_META, type ScreenId, type ThemeId } from '../../types/settings';
 import type { MissionPhase } from '../../types/telemetry';
+import { ChristmasLightsBar } from '../effects/ChristmasLightsBar';
+import { SantaSleighFlyby } from '../effects/SantaSleighFlyby';
 import { JewelLamp } from '../hardware/JewelLamp';
 
 interface TopConsoleBarProps {
@@ -85,14 +87,24 @@ export function TopConsoleBar({
           ? 'AUDIO STREAM'
           : 'TAPE DECK';
 
+  const isSilentNight = theme === 'silent-night-tech';
+
   return (
     <header
-      className={`hardware-panel mx-3 mt-2.5 px-3 py-1.5 rounded-lg flex items-center justify-between gap-2 shrink-0 transition-all duration-300 ${
+      className={`hardware-panel relative z-30 mx-3 mt-2.5 px-3 py-1.5 rounded-lg flex items-center justify-between gap-2 shrink-0 transition-all duration-300 ${
+        isSilentNight ? 'silent-night-header' : ''
+      } ${
         chromeHidden ? 'opacity-0 -translate-y-3 pointer-events-none h-0 mt-0 py-0 overflow-hidden border-0' : 'opacity-100'
       }`}
     >
+      {isSilentNight && !chromeHidden && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-0">
+          <SantaSleighFlyby />
+        </div>
+      )}
+
       {/* Left: Station Brand & Mission Phase */}
-      <div className="flex items-center gap-2 min-w-0 shrink overflow-hidden">
+      <div className="relative z-10 flex items-center gap-2 min-w-0 shrink overflow-hidden">
         <div className="flex items-center gap-2 min-w-0">
           <JewelLamp
             color={phase === 'airborne' ? 'red' : 'green'}
@@ -128,8 +140,8 @@ export function TopConsoleBar({
         </div>
       </div>
 
-      {/* Center: 5 Hardware Screen Selector Buttons */}
-      <nav aria-label="Console Screens" className="flex items-center gap-1.5 shrink-0">
+      {/* Center: 4 Hardware Screen Selector Buttons */}
+      <nav aria-label="Console Screens" className="relative z-10 flex items-center gap-1.5 shrink-0">
         {ALL_SCREENS.map((id) => {
           const meta = SCREEN_META[id];
           const isActive = activeScreen === id;
@@ -174,7 +186,7 @@ export function TopConsoleBar({
       </nav>
 
       {/* Right: Clocks, Audio Pill, Wall Mode, Fullscreen, Settings */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="relative z-10 flex items-center gap-2 shrink-0">
         {hasPlaylist && (
           <button
             type="button"
@@ -236,6 +248,8 @@ export function TopConsoleBar({
           </span>
         </button>
       </div>
+
+      {isSilentNight && !chromeHidden && <ChristmasLightsBar />}
     </header>
   );
 }

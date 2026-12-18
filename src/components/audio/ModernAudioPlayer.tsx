@@ -107,7 +107,7 @@ export function ModernAudioPlayer({
                       height: `${pct}%`,
                       background: isSpaceX
                         ? 'linear-gradient(180deg, #1EC8F4 0%, rgba(30,200,244,0.35) 100%)'
-                        : 'linear-gradient(180deg, #f8fafc 0%, rgba(148,163,184,0.35) 100%)',
+                        : 'linear-gradient(180deg, #38d9a9 0%, rgba(56,217,169,0.32) 100%)',
                     }}
                   />
                 </div>
@@ -149,7 +149,7 @@ export function ModernAudioPlayer({
                 className={`px-7 py-2.5 rounded-lg flex items-center gap-2 font-display text-xs font-extrabold tracking-widest uppercase disabled:opacity-35 cursor-pointer transition-all ${
                   isSpaceX
                     ? 'bg-[#1EC8F4] text-black hover:brightness-110'
-                    : 'bg-white/90 text-slate-950 hover:bg-white'
+                    : 'bg-[#10b981] text-[#04130d] hover:bg-[#059669]'
                 }`}
               >
                 <span className="material-symbols-outlined text-[20px]">

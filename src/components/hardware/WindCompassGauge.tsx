@@ -40,7 +40,7 @@ export function WindCompassGauge({
   const ticks = Array.from({ length: 36 }, (_, i) => i * 10);
 
   if (theme === 'modern-mission' || theme === 'silent-night-tech') {
-    const accent = theme === 'modern-mission' ? '#1EC8F4' : '#e2e8f0';
+    const accent = theme === 'modern-mission' ? '#1EC8F4' : '#38d9a9';
     return (
       <div
         className={`rounded-xl bg-black/45 border border-[var(--panel-border)] p-1.5 flex flex-col items-center justify-center min-h-0 ${className}`}

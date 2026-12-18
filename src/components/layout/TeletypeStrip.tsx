@@ -37,7 +37,7 @@ export function TeletypeStrip({ events, chromeHidden }: TeletypeStripProps) {
 
   return (
     <footer
-      className={`mx-3 mb-2 px-3 py-1 rounded-md border border-[var(--panel-border)] bg-black/55 backdrop-blur-sm overflow-hidden shrink-0 flex items-center gap-3 transition-opacity duration-300 ${
+      className={`relative z-20 mx-3 mb-2 px-3 py-1 rounded-md border border-[var(--panel-border)] bg-black/55 backdrop-blur-sm overflow-hidden shrink-0 flex items-center gap-3 transition-opacity duration-300 ${
         chromeHidden ? 'opacity-75' : 'opacity-100'
       }`}
     >

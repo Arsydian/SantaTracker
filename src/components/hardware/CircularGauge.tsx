@@ -67,7 +67,7 @@ export function CircularGauge({
         ? 'var(--alert)'
         : theme === 'modern-mission'
           ? '#1EC8F4'
-          : '#e2e8f0';
+          : '#38d9a9';
 
     return (
       <div

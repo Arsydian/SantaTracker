@@ -61,22 +61,109 @@
   box-shadow: inset 0 3px 10px rgba(60, 35, 10, 0.28) !important;
 }
 
-/* Silent Night Tech: Extra breathing room for wavy snowdrift caps */
+/* Silent Night Tech: Drifting 3-layer snowfall & PhnxLabsDash frosted card snow caps + rime corners */
+[data-theme='silent-night-tech'].chassis-bg::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0.68;
+  background-image:
+    radial-gradient(2px 2px at 24px 32px, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1.5px 1.5px at 96px 110px, rgba(219, 234, 254, 0.75), transparent),
+    radial-gradient(1px 1px at 140px 58px, rgba(255, 255, 255, 0.55), transparent);
+  background-size:
+    220px 220px,
+    180px 180px,
+    150px 150px;
+  animation: snowDrift 24s linear infinite;
+}
+
+[data-theme='silent-night-tech'] .silent-night-header {
+  background: rgba(7, 10, 16, 0.88);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+}
+
+[data-theme='silent-night-tech'] .hardware-panel:not(.silent-night-header) {
+  position: relative;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background-image:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(220, 236, 255, 0.18) 0%,
+      rgba(186, 214, 248, 0.06) 24%,
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 0% 100%,
+      rgba(210, 230, 255, 0.14) 0%,
+      rgba(186, 214, 248, 0.05) 22%,
+      transparent 46%
+    ),
+    radial-gradient(circle at 0% 0%, rgba(214, 232, 255, 0.1) 0%, transparent 34%),
+    radial-gradient(circle at 100% 100%, rgba(214, 232, 255, 0.11) 0%, transparent 36%),
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.04) 0%,
+      transparent 45%,
+      rgba(214, 232, 255, 0.06) 100%
+    );
+}
+
+[data-theme='silent-night-tech'] .hardware-panel:not(.silent-night-header)::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 8px;
+  right: 8px;
+  height: 11px;
+  pointer-events: none;
+  z-index: 25;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 18' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='capGrad' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f5faff' stop-opacity='0.96'/%3E%3Cstop offset='65%25' stop-color='%23dfeeff' stop-opacity='0.9'/%3E%3Cstop offset='100%25' stop-color='%23b6d2f0' stop-opacity='0.72'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,17 Q38,8 78,10 Q124,13 170,7 Q222,2 276,10 Q334,14 388,6 Q445,2 496,9 Q548,13 600,17 Q540,18 470,15 Q410,18 335,16 Q255,18 190,15 Q110,18 55,16 Z' fill='%23b6d2f0' fill-opacity='0.7'/%3E%3Cpath d='M2,16 Q42,6 82,8 Q130,11 174,5 Q224,0 278,8 Q338,12 390,4 Q448,0 500,8 Q550,11 598,16 Q555,15 510,13 Q468,16 422,13 Q375,16 322,13 Q272,16 226,12 Q178,16 128,13 Q78,16 38,14 Z' fill='url(%23capGrad)'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 3px rgba(130, 178, 232, 0.28));
+}
+
+[data-theme='silent-night-tech'] .hardware-panel:not(.silent-night-header)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  z-index: 20;
+  opacity: 0.72;
+  mix-blend-mode: screen;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='112' viewBox='0 0 168 112'%3E%3Cdefs%3E%3CradialGradient id='g1' cx='1' cy='0' r='0.9'%3E%3Cstop offset='0%25' stop-color='%23f4f9ff' stop-opacity='0.34'/%3E%3Cstop offset='42%25' stop-color='%23dbeafe' stop-opacity='0.14'/%3E%3Cstop offset='100%25' stop-color='%23dbeafe' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='168' height='112' fill='url(%23g1)'/%3E%3Cg stroke='%23e8f3ff' stroke-linecap='round' fill='none'%3E%3Cpath d='M168 0 L124 38 M152 14 L144 48 M142 22 L114 26 M168 24 L132 62 M150 42 L156 70 M122 0 L138 28 M96 8 L124 18' stroke-width='0.75' stroke-opacity='0.44'/%3E%3Cpath d='M162 4 L148 34 M146 6 L160 32 M134 14 L158 52 M112 22 L134 44 M156 48 L128 74' stroke-width='0.5' stroke-opacity='0.3'/%3E%3C/g%3E%3Cg fill='%23f8fbff'%3E%3Ccircle cx='160' cy='8' r='1.1' fill-opacity='0.82'/%3E%3Ccircle cx='152' cy='12' r='0.9' fill-opacity='0.75'/%3E%3Ccircle cx='144' cy='7' r='1.2' fill-opacity='0.68'/%3E%3Ccircle cx='158' cy='20' r='0.9' fill-opacity='0.78'/%3E%3Ccircle cx='148' cy='24' r='1.1' fill-opacity='0.65'/%3E%3Ccircle cx='138' cy='15' r='0.8' fill-opacity='0.6'/%3E%3Ccircle cx='162' cy='32' r='1' fill-opacity='0.72'/%3E%3Ccircle cx='154' cy='38' r='0.8' fill-opacity='0.55'/%3E%3Ccircle cx='134' cy='29' r='1' fill-opacity='0.52'/%3E%3Ccircle cx='126' cy='11' r='0.8' fill-opacity='0.5'/%3E%3Ccircle cx='116' cy='21' r='0.7' fill-opacity='0.42'/%3E%3Ccircle cx='142' cy='46' r='0.8' fill-opacity='0.45'/%3E%3Ccircle cx='159' cy='52' r='0.9' fill-opacity='0.52'/%3E%3Ccircle cx='148' cy='62' r='0.7' fill-opacity='0.36'/%3E%3Ccircle cx='106' cy='12' r='0.7' fill-opacity='0.34'/%3E%3Ccircle cx='94' cy='24' r='0.6' fill-opacity='0.26'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='152' height='104' viewBox='0 0 152 104'%3E%3Cdefs%3E%3CradialGradient id='g2' cx='0' cy='1' r='0.9'%3E%3Cstop offset='0%25' stop-color='%23f4f9ff' stop-opacity='0.28'/%3E%3Cstop offset='42%25' stop-color='%23dbeafe' stop-opacity='0.11'/%3E%3Cstop offset='100%25' stop-color='%23dbeafe' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='152' height='104' fill='url(%23g2)'/%3E%3Cg stroke='%23e8f3ff' stroke-linecap='round' fill='none'%3E%3Cpath d='M0 104 L42 68 M14 90 L22 58 M24 82 L52 78 M0 82 L34 48 M18 64 L12 36 M44 104 L28 76' stroke-width='0.7' stroke-opacity='0.38'/%3E%3Cpath d='M8 98 L24 70 M24 96 L8 72 M36 88 L12 52 M56 82 L32 60' stroke-width='0.5' stroke-opacity='0.26'/%3E%3C/g%3E%3Cg fill='%23f8fbff'%3E%3Ccircle cx='8' cy='96' r='1.1' fill-opacity='0.76'/%3E%3Ccircle cx='16' cy='92' r='0.9' fill-opacity='0.7'/%3E%3Ccircle cx='24' cy='97' r='1.1' fill-opacity='0.62'/%3E%3Ccircle cx='10' cy='84' r='0.9' fill-opacity='0.72'/%3E%3Ccircle cx='20' cy='80' r='1' fill-opacity='0.58'/%3E%3Ccircle cx='30' cy='88' r='0.8' fill-opacity='0.54'/%3E%3Ccircle cx='8' cy='72' r='0.9' fill-opacity='0.62'/%3E%3Ccircle cx='18' cy='66' r='0.8' fill-opacity='0.48'/%3E%3Ccircle cx='38' cy='78' r='0.8' fill-opacity='0.42'/%3E%3Ccircle cx='48' cy='92' r='0.7' fill-opacity='0.38'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='88' viewBox='0 0 128 88'%3E%3Cdefs%3E%3CradialGradient id='g3' cx='0' cy='0' r='0.85'%3E%3Cstop offset='0%25' stop-color='%23f4f9ff' stop-opacity='0.22'/%3E%3Cstop offset='45%25' stop-color='%23dbeafe' stop-opacity='0.08'/%3E%3Cstop offset='100%25' stop-color='%23dbeafe' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='128' height='88' fill='url(%23g3)'/%3E%3Cg stroke='%23e8f3ff' stroke-linecap='round' fill='none'%3E%3Cpath d='M0 0 L34 28 M12 10 L18 36 M22 18 L44 20 M0 20 L26 44' stroke-width='0.65' stroke-opacity='0.3'/%3E%3C/g%3E%3Cg fill='%23f8fbff'%3E%3Ccircle cx='8' cy='8' r='1' fill-opacity='0.65'/%3E%3Ccircle cx='16' cy='11' r='0.8' fill-opacity='0.58'/%3E%3Ccircle cx='10' cy='18' r='0.8' fill-opacity='0.56'/%3E%3Ccircle cx='24' cy='8' r='0.8' fill-opacity='0.46'/%3E%3Ccircle cx='20' cy='24' r='0.7' fill-opacity='0.4'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='106' viewBox='0 0 160 106'%3E%3Cdefs%3E%3CradialGradient id='g4' cx='1' cy='1' r='0.88'%3E%3Cstop offset='0%25' stop-color='%23f4f9ff' stop-opacity='0.26'/%3E%3Cstop offset='42%25' stop-color='%23dbeafe' stop-opacity='0.1'/%3E%3Cstop offset='100%25' stop-color='%23dbeafe' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='160' height='106' fill='url(%23g4)'/%3E%3Cg stroke='%23e8f3ff' stroke-linecap='round' fill='none'%3E%3Cpath d='M160 106 L120 72 M146 92 L138 62 M136 84 L110 80 M160 84 L128 52' stroke-width='0.7' stroke-opacity='0.36'/%3E%3C/g%3E%3Cg fill='%23f8fbff'%3E%3Ccircle cx='152' cy='98' r='1.1' fill-opacity='0.74'/%3E%3Ccircle cx='144' cy='94' r='0.9' fill-opacity='0.68'/%3E%3Ccircle cx='136' cy='99' r='1' fill-opacity='0.6'/%3E%3Ccircle cx='150' cy='86' r='0.9' fill-opacity='0.7'/%3E%3Ccircle cx='140' cy='82' r='0.9' fill-opacity='0.54'/%3E%3Ccircle cx='130' cy='90' r='0.8' fill-opacity='0.48'/%3E%3Ccircle cx='152' cy='74' r='0.8' fill-opacity='0.52'/%3E%3Ccircle cx='120' cy='82' r='0.7' fill-opacity='0.36'/%3E%3C/g%3E%3C/svg%3E");
+  background-position:
+    top right,
+    bottom left,
+    top left,
+    bottom right;
+  background-repeat: no-repeat;
+  background-size:
+    168px 112px,
+    152px 104px,
+    128px 88px,
+    160px 106px;
+}
+
 [data-theme='silent-night-tech'] .theme-screen-grid {
-  gap: 0.95rem;
-  padding-top: 0.95rem;
+  gap: 0.9rem;
+  padding-top: 0.75rem;
 }
 
 /* Theme decorative layers */
-.theme-snow-cap,
-.theme-frost-corners,
 .theme-spacex-bar {
   display: none;
-}
-
-[data-theme='silent-night-tech'] .theme-snow-cap,
-[data-theme='silent-night-tech'] .theme-frost-corners {
-  display: block;
 }
 
 /* SpaceX vertical cyan accent bar `|` beside headers, hiding chunky jewel lamps */
@@ -164,9 +251,10 @@
   overflow: hidden;
 }
 
-[data-theme='modern-mission'] .crt-bezel {
+[data-theme='modern-mission'] .crt-bezel,
+[data-theme='silent-night-tech'] .crt-bezel {
   box-shadow: none;
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(203, 224, 248, 0.14);
   border-radius: 8px;
 }
 
@@ -205,15 +293,17 @@
   z-index: 6;
 }
 
-/* SpaceX Modern Mission Control renders razor-sharp digital panels with zero CRT scanlines/glare */
+/* SpaceX & Silent Night render crisp frosted/digital panels without CRT scanline overlays */
 [data-theme='modern-mission'] .crt-overlay-scanlines,
 [data-theme='modern-mission'] .crt-overlay-glare,
-[data-theme='modern-mission'] .crt-overlay-vignette {
+[data-theme='modern-mission'] .crt-overlay-vignette,
+[data-theme='silent-night-tech'] .crt-overlay-scanlines,
+[data-theme='silent-night-tech'] .crt-overlay-glare,
+[data-theme='silent-night-tech'] .crt-overlay-vignette {
   display: none;
 }
 
-[data-theme='cozy-north-pole'] .crt-overlay-scanlines,
-[data-theme='silent-night-tech'] .crt-overlay-scanlines {
+[data-theme='cozy-north-pole'] .crt-overlay-scanlines {
   opacity: 0.25;
 }
 

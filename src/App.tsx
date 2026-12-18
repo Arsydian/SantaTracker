@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ProximityBanner } from './components/effects/ProximityBanner';
-import { SnowCanvas } from './components/effects/SnowCanvas';
+import { SnowDriftsOverlay } from './components/effects/SnowDriftsOverlay';
 import { TeletypeStrip } from './components/layout/TeletypeStrip';
 import { TopConsoleBar } from './components/layout/TopConsoleBar';
 import { SettingsDrawer } from './components/settings/SettingsDrawer';
@@ -132,8 +132,8 @@ export function App() {
         wall.chromeHidden ? 'cursor-none' : ''
       }`}
     >
-      {/* Falling snow effect strictly in Silent Night Tech theme */}
-      {settings.theme === 'silent-night-tech' && <SnowCanvas />}
+      {/* Silent Night Tech: Fixed asymmetric moonlit corner snowbank drifts */}
+      {settings.theme === 'silent-night-tech' && <SnowDriftsOverlay />}
 
       {/* Persistent hidden YouTube IFrame container — never unmounts on screen cycle */}
       <div
@@ -182,7 +182,11 @@ export function App() {
         )}
 
         {/* Active Dashboard Screen Viewport (16:9 no-scroll) */}
-        <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <main
+          className={`flex-1 min-h-0 flex flex-col overflow-hidden ${
+            settings.theme === 'silent-night-tech' && !wall.chromeHidden ? 'pt-6' : ''
+          }`}
+        >
           {activeScreen === 'countdown' && (
             <CountdownScreen
               now={now}

@@ -33,6 +33,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Silent Night Tech uses Inter & JetBrains Mono matching PhnxLabsDash */
+[data-theme='silent-night-tech'] {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+[data-theme='silent-night-tech'] .font-display {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: -0.01em;
+}
+[data-theme='silent-night-tech'] .font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
 /* Keyframe animations for tactile 3D instrumentation */
 @keyframes reel-spin {
   from {
@@ -122,6 +134,105 @@
 
 .animate-ticker:hover {
   animation-play-state: paused;
+}
+
+/* PhnxLabsDash Silent Night atmospheric animations */
+@keyframes snowDrift {
+  0% {
+    background-position:
+      0px 0px,
+      60px -120px,
+      20px -240px;
+  }
+  100% {
+    background-position:
+      70px 440px,
+      130px 320px,
+      90px 220px;
+  }
+}
+
+@keyframes xmasBulbAlt {
+  0%,
+  38% {
+    opacity: 1;
+    filter: brightness(1.2);
+  }
+  50%,
+  88% {
+    opacity: 0.34;
+    filter: brightness(0.68);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1.2);
+  }
+}
+
+.xmas-bulb-even {
+  animation: xmasBulbAlt 2.4s ease-in-out infinite;
+}
+
+.xmas-bulb-odd {
+  animation: xmasBulbAlt 2.4s ease-in-out -1.2s infinite;
+}
+
+@keyframes sleighFlyLtr {
+  0% {
+    transform: translate3d(-240px, 6px, 0);
+  }
+  25% {
+    transform: translate3d(24vw, -3px, 0);
+  }
+  50% {
+    transform: translate3d(52vw, 3px, 0);
+  }
+  75% {
+    transform: translate3d(78vw, -2px, 0);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 240px), -4px, 0);
+  }
+}
+
+@keyframes sleighFlyRtl {
+  0% {
+    transform: translate3d(calc(100vw + 240px), 5px, 0) scaleX(-1);
+  }
+  25% {
+    transform: translate3d(76vw, -3px, 0) scaleX(-1);
+  }
+  50% {
+    transform: translate3d(48vw, 3px, 0) scaleX(-1);
+  }
+  75% {
+    transform: translate3d(22vw, -2px, 0) scaleX(-1);
+  }
+  100% {
+    transform: translate3d(-240px, -4px, 0) scaleX(-1);
+  }
+}
+
+.sleigh-flyby-actor {
+  will-change: transform;
+  filter: drop-shadow(0 0 8px rgba(186, 220, 255, 0.3));
+}
+
+.sleigh-flyby-ltr {
+  animation: sleighFlyLtr 11s linear forwards;
+}
+
+.sleigh-flyby-rtl {
+  animation: sleighFlyRtl 11s linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='silent-night-tech'].chassis-bg::before,
+  .xmas-bulb-even,
+  .xmas-bulb-odd,
+  .sleigh-flyby-actor {
+    animation: none;
+  }
 }
 
 /* Custom thin scrollbars inside settings drawer only */
