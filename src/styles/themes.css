@@ -1,0 +1,221 @@
+/**
+ * Four visual themes controlled by `data-theme` on the root element:
+ * - norad-66 (default): Photorealistic 1960s 3D NORAD/NASA gunmetal, olive-slate CRT, amber Nixie
+ * - modern-mission: Sleek dark aerospace SpaceX-inspired cyan glass & precision aluminum
+ * - cozy-north-pole: Warm walnut woodgrain, antique brass, parchment dials & holiday crimson/green
+ * - silent-night-tech: Frosted twilight glass & aurora blues paired with falling snow
+ */
+
+:root,
+[data-theme='norad-66'] {
+  --bg-base: #0b0e12;
+  --chassis-bg:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 224, 163, 0.09) 0%, transparent 55%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.014) 0px,
+      rgba(255, 255, 255, 0.014) 1px,
+      rgba(0, 0, 0, 0.09) 1px,
+      rgba(0, 0, 0, 0.09) 3px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.024) 0px,
+      rgba(255, 255, 255, 0.024) 1px,
+      rgba(0, 0, 0, 0.09) 1px,
+      rgba(0, 0, 0, 0.09) 2px
+    ),
+    linear-gradient(180deg, #1e252b 0%, #12171c 42%, #0b0e12 100%);
+
+  --panel-bg: linear-gradient(180deg, #1b2228 0%, #13191e 55%, #0e1317 100%);
+  --panel-backdrop: none;
+  --panel-border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --screw-opacity: 1;
+
+  --crt-bg: #0c1714;
+  --crt-scanline-rgb: 74, 222, 128;
+  --phosphor: #4ade80;
+  --phosphor-dim: rgba(74, 222, 128, 0.52);
+  --phosphor-glow: rgba(74, 222, 128, 0.35);
+
+  --accent: #f59e0b;
+  --accent-soft: rgba(245, 158, 11, 0.2);
+  --alert: #ef4444;
+  --info: #38bdf8;
+
+  --nixie-glow: #ff7a1a;
+  --nixie-core: #ffe4b5;
+  --nixie-glass: linear-gradient(180deg, rgba(42, 24, 14, 0.92) 0%, rgba(16, 10, 7, 0.96) 100%);
+
+  --meter-face: radial-gradient(circle at 52% 74%, #fff4d2 0%, #ecdcaa 65%, #c8b685 100%);
+  --meter-ink: #1f2421;
+  --meter-needle: #d9381e;
+
+  --text-primary: #eef2ed;
+  --text-muted: #98a69d;
+  --label-plate-bg: #0c1115;
+  --label-plate-text: #d7ded8;
+
+  --radar-bg: #07130f;
+  --radar-grid: rgba(74, 222, 128, 0.22);
+  --radar-sweep: 74, 222, 128;
+  --radar-sleigh: #ff4d4d;
+
+  --drawer-bg: rgba(16, 21, 26, 0.97);
+}
+
+[data-theme='modern-mission'] {
+  --bg-base: #050811;
+  --chassis-bg:
+    radial-gradient(ellipse at 50% -10%, rgba(56, 189, 248, 0.14) 0%, transparent 55%),
+    radial-gradient(circle at 85% 90%, rgba(99, 102, 241, 0.08) 0%, transparent 45%),
+    linear-gradient(180deg, #0b1120 0%, #070b14 55%, #04070d 100%);
+
+  --panel-bg: linear-gradient(180deg, rgba(16, 25, 45, 0.92) 0%, rgba(10, 16, 30, 0.95) 100%);
+  --panel-backdrop: blur(10px);
+  --panel-border: rgba(56, 189, 248, 0.22);
+  --border-strong: rgba(56, 189, 248, 0.42);
+  --screw-opacity: 0.25;
+
+  --crt-bg: #060d1a;
+  --crt-scanline-rgb: 56, 189, 248;
+  --phosphor: #38bdf8;
+  --phosphor-dim: rgba(56, 189, 248, 0.56);
+  --phosphor-glow: rgba(56, 189, 248, 0.35);
+
+  --accent: #a78bfa;
+  --accent-soft: rgba(167, 139, 250, 0.18);
+  --alert: #fb7185;
+  --info: #22d3ee;
+
+  --nixie-glow: #38bdf8;
+  --nixie-core: #e0f2fe;
+  --nixie-glass: linear-gradient(180deg, rgba(12, 24, 44, 0.94) 0%, rgba(6, 11, 22, 0.98) 100%);
+
+  --meter-face: radial-gradient(circle at 50% 78%, #162238 0%, #0d1628 70%, #080e1a 100%);
+  --meter-ink: #cbd5e1;
+  --meter-needle: #38bdf8;
+
+  --text-primary: #f1f5f9;
+  --text-muted: #94a3b8;
+  --label-plate-bg: rgba(15, 23, 42, 0.95);
+  --label-plate-text: #bae6fd;
+
+  --radar-bg: #050b16;
+  --radar-grid: rgba(56, 189, 248, 0.22);
+  --radar-sweep: 56, 189, 248;
+  --radar-sleigh: #fb7185;
+
+  --drawer-bg: rgba(8, 13, 25, 0.96);
+}
+
+[data-theme='cozy-north-pole'] {
+  --bg-base: #130906;
+  --chassis-bg:
+    radial-gradient(ellipse at 50% 0%, rgba(245, 196, 105, 0.12) 0%, transparent 55%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 210, 150, 0.015) 0px,
+      rgba(255, 210, 150, 0.015) 2px,
+      rgba(0, 0, 0, 0.11) 2px,
+      rgba(0, 0, 0, 0.11) 6px
+    ),
+    linear-gradient(180deg, #2d1911 0%, #1d100a 48%, #120905 100%);
+
+  --panel-bg: linear-gradient(180deg, #2a1810 0%, #1e100b 65%, #160c08 100%);
+  --panel-backdrop: none;
+  --panel-border: rgba(212, 162, 76, 0.34);
+  --border-strong: rgba(212, 162, 76, 0.56);
+  --screw-opacity: 0.9;
+
+  --crt-bg: #121b13;
+  --crt-scanline-rgb: 110, 231, 183;
+  --phosphor: #4ade80;
+  --phosphor-dim: rgba(134, 239, 172, 0.58);
+  --phosphor-glow: rgba(74, 222, 128, 0.3);
+
+  --accent: #f4b942;
+  --accent-soft: rgba(244, 185, 66, 0.2);
+  --alert: #ef4444;
+  --info: #fbbf24;
+
+  --nixie-glow: #ff8c24;
+  --nixie-core: #fff0cc;
+  --nixie-glass: linear-gradient(180deg, rgba(48, 22, 11, 0.92) 0%, rgba(20, 9, 4, 0.97) 100%);
+
+  --meter-face: radial-gradient(circle at 52% 72%, #fff7e2 0%, #f2e2bc 68%, #ceb88a 100%);
+  --meter-ink: #2c1810;
+  --meter-needle: #b91c1c;
+
+  --text-primary: #fdf6e9;
+  --text-muted: #cbb79d;
+  --label-plate-bg: #26140c;
+  --label-plate-text: #f3d796;
+
+  --radar-bg: #0c170f;
+  --radar-grid: rgba(244, 185, 66, 0.24);
+  --radar-sweep: 74, 222, 128;
+  --radar-sleigh: #ff4444;
+
+  --drawer-bg: rgba(29, 16, 10, 0.97);
+}
+
+[data-theme='silent-night-tech'] {
+  --bg-base: #080d1d;
+  --chassis-bg:
+    radial-gradient(ellipse at 20% 0%, rgba(125, 211, 252, 0.22) 0%, transparent 50%),
+    radial-gradient(ellipse at 82% 8%, rgba(167, 139, 250, 0.18) 0%, transparent 48%),
+    radial-gradient(ellipse at 50% 100%, rgba(56, 189, 248, 0.12) 0%, transparent 55%),
+    linear-gradient(180deg, #0b132b 0%, #111c3a 48%, #091024 100%);
+
+  --panel-bg: linear-gradient(
+    160deg,
+    rgba(28, 44, 84, 0.48) 0%,
+    rgba(16, 27, 56, 0.4) 100%
+  );
+  --panel-backdrop: blur(18px) saturate(145%);
+  --panel-border: rgba(186, 230, 253, 0.26);
+  --border-strong: rgba(186, 230, 253, 0.48);
+  --screw-opacity: 0.16;
+
+  --crt-bg: rgba(7, 15, 36, 0.72);
+  --crt-scanline-rgb: 147, 197, 253;
+  --phosphor: #93c5fd;
+  --phosphor-dim: rgba(147, 197, 253, 0.62);
+  --phosphor-glow: rgba(147, 197, 253, 0.38);
+
+  --accent: #e0f2fe;
+  --accent-soft: rgba(186, 230, 253, 0.2);
+  --alert: #fda4af;
+  --info: #c4b5fd;
+
+  --nixie-glow: #7dd3fc;
+  --nixie-core: #f0f9ff;
+  --nixie-glass: linear-gradient(
+    180deg,
+    rgba(20, 36, 70, 0.72) 0%,
+    rgba(9, 17, 38, 0.85) 100%
+  );
+
+  --meter-face: radial-gradient(
+    circle at 50% 75%,
+    rgba(224, 242, 254, 0.92) 0%,
+    rgba(186, 230, 253, 0.8) 70%,
+    rgba(125, 170, 215, 0.75) 100%
+  );
+  --meter-ink: #0f172a;
+  --meter-needle: #0284c7;
+
+  --text-primary: #f0f9ff;
+  --text-muted: #b6cceb;
+  --label-plate-bg: rgba(15, 28, 60, 0.65);
+  --label-plate-text: #e0f2fe;
+
+  --radar-bg: rgba(6, 13, 32, 0.78);
+  --radar-grid: rgba(147, 197, 253, 0.26);
+  --radar-sweep: 147, 197, 253;
+  --radar-sleigh: #fda4af;
+
+  --drawer-bg: rgba(11, 20, 44, 0.86);
+}

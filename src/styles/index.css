@@ -1,0 +1,137 @@
+/**
+ * Global stylesheet entrypoint: Tailwind CSS v4, typography, 16:9 no-scroll viewport rules,
+ * and shared hardware/telemetry animations.
+ */
+
+@import 'tailwindcss';
+@import './themes.css';
+@import './hardware.css';
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    user-select: none;
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    font-family: 'Lato', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-display {
+  font-family: 'Archivo', system-ui, sans-serif;
+}
+
+.font-mono-tech {
+  font-family: 'Source Code Pro', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keyframe animations for tactile 3D instrumentation */
+@keyframes reel-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes lamp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    filter: brightness(1.08);
+  }
+  50% {
+    opacity: 0.55;
+    filter: brightness(0.8);
+  }
+}
+
+@keyframes nixie-breathe {
+  0%,
+  100% {
+    opacity: 0.96;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes ticker-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes screen-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.996);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-reel-spin {
+  animation: reel-spin 2.6s linear infinite;
+}
+
+.animate-lamp-pulse {
+  animation: lamp-pulse 1.5s ease-in-out infinite;
+}
+
+.animate-nixie-breathe {
+  animation: nixie-breathe 2.4s ease-in-out infinite;
+}
+
+.animate-screen-in {
+  animation: screen-fade-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-drawer-in {
+  animation: drawer-slide-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-ticker {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: ticker-scroll 48s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+/* Custom thin scrollbars inside settings drawer only */
+.drawer-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.drawer-scroll::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+.drawer-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 3px;
+}

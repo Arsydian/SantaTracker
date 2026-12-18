@@ -1,0 +1,184 @@
+/**
+ * Photorealistic 3D instrumentation styles adapted from the Stitch NORAD-66 reference screens:
+ * metallic chassis, machined corner screws, recessed CRT glass with toggleable patina,
+ * glowing Nixie tubes, TEAC cream analog meters, tactile toggle switches, and jewel lamps.
+ */
+
+.chassis-bg {
+  background-color: var(--bg-base);
+  background-image: var(--chassis-bg);
+}
+
+.hardware-panel {
+  position: relative;
+  background: var(--panel-bg);
+  backdrop-filter: var(--panel-backdrop);
+  -webkit-backdrop-filter: var(--panel-backdrop);
+  border: 1px solid var(--panel-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.55),
+    0 12px 26px rgba(0, 0, 0, 0.55),
+    0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.hardware-screws::before,
+.hardware-screws::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  pointer-events: none;
+  opacity: var(--screw-opacity);
+  background-repeat: no-repeat;
+  background-size: 9px 9px;
+  background-image:
+    radial-gradient(circle, #7a8a82 0%, #2c3532 55%, #090d0c 72%, transparent 76%),
+    radial-gradient(circle, #7a8a82 0%, #2c3532 55%, #090d0c 72%, transparent 76%);
+}
+
+.hardware-screws::before {
+  background-position: top left, top right;
+}
+
+.hardware-screws::after {
+  background-position: bottom left, bottom right;
+}
+
+.label-plate {
+  background: var(--label-plate-bg);
+  color: var(--label-plate-text);
+  border: 1px solid var(--panel-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* Recessed CRT phosphor screen */
+.crt-bezel {
+  position: relative;
+  background-color: var(--crt-bg);
+  border: 1px solid var(--panel-border);
+  box-shadow:
+    inset 0 8px 20px rgba(0, 0, 0, 0.88),
+    inset 0 2px 5px rgba(0, 0, 0, 0.85),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 0 rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.crt-overlay-scanlines,
+.crt-overlay-glare,
+.crt-overlay-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+[data-crt-scanlines='true'] .crt-overlay-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(var(--crt-scanline-rgb), 0.045) 0px,
+    rgba(var(--crt-scanline-rgb), 0.045) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  z-index: 4;
+}
+
+[data-crt-glare='true'] .crt-overlay-glare {
+  background: linear-gradient(
+    158deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.025) 26%,
+    transparent 50%,
+    rgba(0, 0, 0, 0.18) 100%
+  );
+  z-index: 5;
+}
+
+[data-crt-vignette='true'] .crt-overlay-vignette {
+  box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.65);
+  z-index: 6;
+}
+
+[data-crt-bloom='true'] .phosphor-text {
+  text-shadow:
+    0 0 8px var(--phosphor-glow),
+    0 0 18px var(--phosphor-glow);
+}
+
+.phosphor-text {
+  color: var(--phosphor);
+}
+
+/* Nixie glass tube */
+.nixie-tube {
+  position: relative;
+  background: var(--nixie-glass);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.88),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.75),
+    inset 1px 0 2px rgba(255, 255, 255, 0.18),
+    0 4px 12px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.nixie-tube::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(125deg, rgba(255, 255, 255, 0.14) 0%, transparent 38%);
+}
+
+.nixie-digit {
+  color: var(--nixie-core);
+  text-shadow:
+    0 0 6px var(--nixie-core),
+    0 0 14px var(--nixie-glow),
+    0 0 26px var(--nixie-glow);
+}
+
+/* TEAC cream analog meter face */
+.teac-meter-face {
+  background: var(--meter-face);
+  color: var(--meter-ink);
+  box-shadow:
+    inset 0 5px 12px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* Tactile console push buttons */
+.tactile-btn {
+  border: 1px solid var(--panel-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.6),
+    0 3px 6px rgba(0, 0, 0, 0.5);
+  transition:
+    transform 90ms ease,
+    box-shadow 120ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.tactile-btn:hover {
+  border-color: var(--border-strong);
+}
+
+.tactile-btn:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.78),
+    0 1px 2px rgba(0, 0, 0, 0.4);
+}
