@@ -9,7 +9,7 @@ import { handleGeocodeRequest } from './routes/geocode';
 import { handleWeatherRequest } from './routes/weather';
 import { type HealthApiResponse, jsonResponse, logEvent } from './types';
 
-const SERVICE_VERSION = '1.0.3';
+const SERVICE_VERSION = '1.0.4';
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

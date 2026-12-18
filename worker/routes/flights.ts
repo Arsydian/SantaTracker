@@ -4,6 +4,7 @@
  * normalizes aircraft records, and caches results for 12 seconds at the edge.
  */
 
+import { sampleSpatialContacts } from '../../src/lib/radarSample';
 import {
   type FlightFeedSource,
   type FlightsApiResponse,
@@ -62,7 +63,7 @@ interface RawOpenSkyResponse {
   states?: OpenSkyStateTuple[] | null;
 }
 
-const MAX_AIRCRAFT = 150;
+const MAX_AIRCRAFT = 320;
 const CACHE_TTL_SECONDS = 12;
 const UPSTREAM_TIMEOUT_MS = 5500;
 
@@ -144,7 +145,6 @@ async function fetchAdsbV2Feed(endpointUrl: string): Promise<NormalizedAircraft[
     const clean = normalizeAdsbAircraft(item);
     if (clean) {
       normalized.push(clean);
-      if (normalized.length >= MAX_AIRCRAFT) break;
     }
   }
   return normalized;
@@ -229,8 +229,6 @@ async function fetchOpenSkyFeed(
       seenSec: null,
       onGround,
     });
-
-    if (normalized.length >= MAX_AIRCRAFT) break;
   }
 
   return normalized;
@@ -362,19 +360,28 @@ export async function handleFlightsRequest(
     );
   }
 
+  const sampled = sampleSpatialContacts(
+    aircraft,
+    roundedLat,
+    roundedLon,
+    radiusNm,
+    MAX_AIRCRAFT,
+  );
+
   const payload: FlightsApiResponse = {
     ok: true,
     source,
     fetchedAt: new Date().toISOString(),
     center: { lat: roundedLat, lon: roundedLon },
     radiusNm,
-    count: aircraft.length,
-    aircraft,
+    count: sampled.length,
+    aircraft: sampled,
   };
 
   logEvent('info', 'flights_fetched', {
     source,
-    count: aircraft.length,
+    rawCount: aircraft.length,
+    count: sampled.length,
     radiusNm,
   });
 

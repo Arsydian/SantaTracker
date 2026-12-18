@@ -103,9 +103,9 @@ export const NORAD_LAYOUT = {
       { x: 1786, y: 685, w: 48, h: 26 },
     ] satisfies readonly PlateRect[],
     speakerLabel: { x: 1554, y: 792, w: 140, h: 18 } satisfies PlateRect,
-    muteSwitch: { x: 1759, y: 854, w: 44, h: 52 } satisfies PlateRect,
-    muteTopLabel: { x: 1749, y: 836, w: 64, h: 16 } satisfies PlateRect,
-    muteBottomLabel: { x: 1749, y: 908, w: 64, h: 16 } satisfies PlateRect,
-    muteLamp: { cx: 1781, cy: 988, r: 11 } satisfies PlateCircle,
+    muteSwitch: { x: 1784, y: 852, w: 46, h: 54 } satisfies PlateRect,
+    muteTopLabel: { x: 1775, y: 834, w: 64, h: 16 } satisfies PlateRect,
+    muteBottomLabel: { x: 1775, y: 909, w: 64, h: 16 } satisfies PlateRect,
+    muteLamp: { cx: 1807, cy: 984, r: 16 } satisfies PlateCircle,
   },
 } as const;

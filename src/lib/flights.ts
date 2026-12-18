@@ -5,6 +5,7 @@
 
 import type { AircraftContact } from '../types/telemetry';
 import { bearingDeg, haversineNm } from './geo';
+import { sampleSpatialContacts } from './radarSample';
 
 export type ClientFlightSource =
   | 'adsb.lol'
@@ -83,6 +84,7 @@ export function classifyAircraft(
 function enrichContacts(
   originLat: number,
   originLon: number,
+  radiusNm: number,
   list: RawAircraftPayload[],
 ): AircraftContact[] {
   const contacts: AircraftContact[] = [];
@@ -152,7 +154,7 @@ function enrichContacts(
     });
   }
 
-  return contacts.sort((a, b) => a.distanceNm - b.distanceNm).slice(0, 150);
+  return sampleSpatialContacts(contacts, originLat, originLon, radiusNm, 320);
 }
 
 /**
@@ -195,7 +197,7 @@ async function fetchDirectFallback(
       return {
         source: candidate.source,
         fetchedAt: new Date().toISOString(),
-        aircraft: enrichContacts(lat, lon, rawList),
+        aircraft: enrichContacts(lat, lon, radiusNm, rawList),
       };
     } catch {
       // Try next direct fallback.
@@ -228,7 +230,7 @@ export async function fetchFlights(
       return {
         source: data.source,
         fetchedAt: data.fetchedAt,
-        aircraft: enrichContacts(lat, lon, data.aircraft),
+        aircraft: enrichContacts(lat, lon, radiusNm, data.aircraft),
       };
     }
     workerErrorDetail = data.error ?? `HTTP ${res.status}`;
