@@ -4,10 +4,19 @@
 
 export type FlightFeedSource =
   | 'adsb.lol'
+  | 'avioadsb'
   | 'adsb.fi'
   | 'opensky'
   | 'airplanes.live'
   | 'unavailable';
+
+export interface FlightsSecretsEnv {
+  ADSB_LOL_API_KEY?: string;
+  AIRPLANES_LIVE_API_KEY?: string;
+  AVIOADSB_API_KEY?: string;
+  OPENSKY_CLIENT_ID?: string;
+  OPENSKY_CLIENT_SECRET?: string;
+}
 
 export interface NormalizedAircraft {
   hex: string;
@@ -34,6 +43,8 @@ export interface FlightsApiResponse {
   radiusNm: number;
   count: number;
   aircraft: NormalizedAircraft[];
+  stale?: boolean;
+  retryAfterSec?: number;
   error?: string;
   providerErrors?: string[];
 }
@@ -110,13 +121,16 @@ export function jsonResponse(
   body: unknown,
   status = 200,
   cacheControl = 'no-store',
+  extraHeaders?: Record<string, string>,
 ): Response {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': cacheControl,
+    ...extraHeaders,
+  };
   return new Response(JSON.stringify(body), {
     status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': cacheControl,
-    },
+    headers,
   });
 }
 

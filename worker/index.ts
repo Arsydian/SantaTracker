@@ -32,7 +32,7 @@ export default {
         }
 
         if (url.pathname === '/api/flights') {
-          return await handleFlightsRequest(request, ctx);
+          return await handleFlightsRequest(request, env, ctx);
         }
 
         if (url.pathname === '/api/weather') {

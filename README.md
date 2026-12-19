@@ -9,7 +9,7 @@ An animated, single-page (`1920×1080` `contain`-scaled) desktop and wall-monito
 
 - **Single-Page Photorealistic 1960s Console (`NORAD-66`):**
   - **Dual Recessed Nixie Tube Clocks:** Top-left clickable `UTC TIME / LOCAL TIME` Nixie bank and top-right `T-MINUS LAUNCH / FLYOVER ETA` countdown bank.
-  - **PPI Radar Scope:** 60 fps rotating green P7 phosphor sweep radar centered on your Lat/Lon displaying **real live ADS-B flights** (`adsb.lol` / `adsb.fi` / `OpenSky` / `airplanes.live`), corner white-faced `AZIMUTH` & `ALTITUDE` dials, and interactive fluted knobs (`GAIN`, `RANGE NM`, `SWEEP RATE`, `MIN ALT`). *(Prior to Christmas Eve, displays live aircraft only unless Diagnostics Test Flight is enabled.)*
+  - **PPI Radar Scope:** 60 fps rotating green P7 phosphor sweep radar centered on your Lat/Lon displaying **real live ADS-B flights** (`adsb.lol` / `AvioADSB` / `OpenSky` / `adsb.fi`, plus optional keyed `airplanes.live` & OAuth2 OpenSky feeds), corner white-faced `AZIMUTH` & `ALTITUDE` dials, and interactive fluted knobs (`GAIN`, `RANGE NM`, `SWEEP RATE`, `MIN ALT`). *(Prior to Christmas Eve, displays live aircraft only unless Diagnostics Test Flight is enabled.)*
   - **Curved 4:3 CRT Mercator World Map:** Accurate `world-atlas` Mercator projection with country borders, real-time solar day/night terminator, geodesic Santa trajectory, and Home Sector reticle.
   - **Simultaneous Telemetry & Surface Weather:** Dedicated digital strip windows always showing both `SLEIGH-01` and the locked/closest `TARGET` aircraft alongside 3 white-faced analog dials (`WIND`, `CLOUD`, `TEMP`).
   - **Signal Recording & Comms Audio Bay:** Twin spinning 3-window open reels, 4-digit mechanical tape counter, 5 tactile piano transport keys, fluted `VOLUME` knob, warm-cream TEAC `VU` meter, green CRT waveform oscilloscope, and perforated chrome `AUDIO MONITOR` speaker grille for continuous YouTube Music playlist playback.
@@ -50,7 +50,7 @@ npm run build
 
 ## Deploying to Cloudflare Workers (GitHub Sync)
 
-This project uses **Cloudflare Workers with Static Assets** (`wrangler.jsonc`). No API keys or environment secrets are required.
+This project uses **Cloudflare Workers with Static Assets** (`wrangler.jsonc`). No API keys or environment secrets are required for default operation. For all-day wall monitors, you may optionally configure Worker secrets (`ADSB_LOL_API_KEY`, `AIRPLANES_LIVE_API_KEY`, `AVIOADSB_API_KEY`, `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET`) to raise upstream rate limits.
 
 1. Push this repository to GitHub (`Arsydian/SantaTracker`).
 2. In the Cloudflare Dashboard, go to **Workers & Pages → Create → Workers → Connect to Git**.
