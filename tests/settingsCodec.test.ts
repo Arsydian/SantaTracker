@@ -51,7 +51,7 @@ describe('settingsCodec', () => {
     expect(decoded.wallModeOverride).toBe(true);
   });
 
-  it('clamps and sanitizes out-of-range fields and coerces Coming Soon themes to norad-66', () => {
+  it('clamps and sanitizes out-of-range fields and coerces unknown themes to norad-66', () => {
     const clean = sanitizeSettings({
       lat: 999,
       lon: -500,
@@ -60,7 +60,7 @@ describe('settingsCodec', () => {
       radarMinAltFt: 1234,
       clockMode: 'mars',
       radarRangeNm: 999,
-      theme: 'silent-night-tech',
+      theme: 'unknown-theme',
     });
 
     expect(clean.lat).toBe(DEFAULT_SETTINGS.lat);
@@ -73,8 +73,8 @@ describe('settingsCodec', () => {
     expect(clean.theme).toBe('norad-66');
   });
 
-  it('allows cozy-north-pole and modern-mission themes to round-trip cleanly', () => {
-    for (const theme of ['cozy-north-pole', 'modern-mission'] as const) {
+  it('allows cozy-north-pole, modern-mission, and silent-night-tech themes to round-trip cleanly', () => {
+    for (const theme of ['cozy-north-pole', 'modern-mission', 'silent-night-tech'] as const) {
       const shareUrl = encodeSettingsToUrl(
         { ...DEFAULT_SETTINGS, theme },
         'https://santa.example.com/',

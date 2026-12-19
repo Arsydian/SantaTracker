@@ -43,9 +43,11 @@ export function sanitizeSettings(raw: unknown): AppSettings {
       ? Math.max(0, Math.min(1, obj.testFlightProgress))
       : DEFAULT_SETTINGS.testFlightProgress;
 
-  // In v1.2.0 NORAD-66, Cozy North Pole, and Tech Telemetry are active; Silent Night Tech is Coming Soon.
+  // All four single-page themes are active in v1.3.0; unknown values fall back to NORAD-66.
   const theme: ThemeId =
-    obj.theme === 'cozy-north-pole' || obj.theme === 'modern-mission'
+    obj.theme === 'cozy-north-pole' ||
+    obj.theme === 'modern-mission' ||
+    obj.theme === 'silent-night-tech'
       ? obj.theme
       : 'norad-66';
 

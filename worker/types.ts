@@ -38,6 +38,12 @@ export interface FlightsApiResponse {
   providerErrors?: string[];
 }
 
+export interface HourlyForecastPoint {
+  timeIso: string;
+  temperatureC: number;
+  weatherCode: number;
+}
+
 export interface WeatherApiResponse {
   ok: boolean;
   source: 'open-meteo' | 'unavailable';
@@ -55,6 +61,8 @@ export interface WeatherApiResponse {
   windDirectionDeg: number;
   windGustsKt: number;
   visibilityM: number;
+  pressureHpa?: number;
+  hourlyForecast?: HourlyForecastPoint[];
   error?: string;
 }
 

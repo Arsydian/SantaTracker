@@ -3,7 +3,13 @@
  * Proxies Open-Meteo current conditions for the user's configured sector and caches for 10 minutes.
  */
 
-import { type WeatherApiResponse, jsonResponse, logEvent, parseLatLon } from '../types';
+import {
+  type HourlyForecastPoint,
+  type WeatherApiResponse,
+  jsonResponse,
+  logEvent,
+  parseLatLon,
+} from '../types';
 
 interface OpenMeteoResponse {
   current?: {
@@ -18,6 +24,12 @@ interface OpenMeteoResponse {
     wind_direction_10m?: number;
     wind_gusts_10m?: number;
     visibility?: number;
+    surface_pressure?: number;
+  };
+  hourly?: {
+    time?: string[];
+    temperature_2m?: number[];
+    weather_code?: number[];
   };
 }
 
@@ -99,7 +111,8 @@ export async function handleWeatherRequest(
   const upstreamUrl =
     `https://api.open-meteo.com/v1/forecast?latitude=${roundedLat}&longitude=${roundedLon}` +
     `&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,snowfall,` +
-    `weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility` +
+    `weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,surface_pressure` +
+    `&hourly=temperature_2m,weather_code&forecast_hours=6` +
     `&wind_speed_unit=kn&temperature_unit=celsius&timezone=auto`;
 
   try {
@@ -122,6 +135,23 @@ export async function handleWeatherRequest(
     }
 
     const weatherCode = typeof c.weather_code === 'number' ? c.weather_code : 0;
+    const hourlyForecast: HourlyForecastPoint[] = [];
+    const hTimes = data.hourly?.time ?? [];
+    const hTemps = data.hourly?.temperature_2m ?? [];
+    const hCodes = data.hourly?.weather_code ?? [];
+    const startIdx = hTimes.length > 4 ? 1 : 0;
+    for (let i = startIdx; i < hTimes.length && hourlyForecast.length < 4; i += 1) {
+      const timeIso = hTimes[i];
+      const temp = hTemps[i];
+      const code = hCodes[i];
+      if (typeof timeIso === 'string' && typeof temp === 'number') {
+        hourlyForecast.push({
+          timeIso,
+          temperatureC: Number(temp.toFixed(1)),
+          weatherCode: typeof code === 'number' ? code : weatherCode,
+        });
+      }
+    }
     const payload: WeatherApiResponse = {
       ok: true,
       source: 'open-meteo',
@@ -139,6 +169,11 @@ export async function handleWeatherRequest(
       windDirectionDeg: Math.round(c.wind_direction_10m ?? 0) % 360,
       windGustsKt: Math.round(c.wind_gusts_10m ?? c.wind_speed_10m ?? 0),
       visibilityM: Math.round(c.visibility ?? 10000),
+      pressureHpa:
+        typeof c.surface_pressure === 'number'
+          ? Number(c.surface_pressure.toFixed(1))
+          : undefined,
+      hourlyForecast: hourlyForecast.length > 0 ? hourlyForecast : undefined,
     };
 
     logEvent('info', 'weather_fetched', {

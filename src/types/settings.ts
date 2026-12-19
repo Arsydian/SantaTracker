@@ -68,10 +68,9 @@ export const THEME_META: Record<ThemeId, ThemeMetaEntry> = {
     swatchColors: ['#3d2112', '#c89b3c', '#f2e2bc'],
   },
   'silent-night-tech': {
-    name: 'Silent Night Tech',
-    subtitle: 'Frosted midnight glass with rime corners, C9 lights & sleigh flybys',
-    swatchColors: ['#050608', '#38d9a9', '#ff3b30'],
-    comingSoon: true,
+    name: 'Arsydian Silent Night',
+    subtitle: 'Frosted Midnight Glass, Perimeter C9 Lights, Falling Snow & Live Radar',
+    swatchColors: ['#090d14', '#38bdf8', '#e11d48'],
   },
 };
 

@@ -25,6 +25,12 @@ export interface AircraftContact {
   noradTag: string;
 }
 
+export interface HourlyForecastPoint {
+  timeIso: string;
+  temperatureC: number;
+  weatherCode: number;
+}
+
 export interface WeatherTelemetry {
   fetchedAt: string;
   temperatureC: number;
@@ -39,6 +45,8 @@ export interface WeatherTelemetry {
   windDirectionDeg: number;
   windGustsKt: number;
   visibilityM: number;
+  pressureHpa?: number;
+  hourlyForecast?: HourlyForecastPoint[];
 }
 
 export interface SantaWaypoint {
