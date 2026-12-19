@@ -100,14 +100,16 @@ function estimateDewPointC(tempC: number, humidityPct: number): number {
 }
 
 /**
- * Bold Arsydian chevron "A" mark matching the uploaded brand header.
+ * Authentic Arsydian three-piece mark (white left bar, gray right leg, crimson inner chevron).
  */
 function ArsydianLogoMark() {
   return (
-    <svg width="58" height="46" viewBox="0 0 64 50" aria-hidden="true" className="shrink-0">
-      <path d="M 32 3 L 58 46 L 43 46 L 32 27 L 21 46 L 6 46 Z" fill="#f8fafc" />
-      <path d="M 32 16 L 42 46 L 22 46 Z" fill="#ef4444" />
-    </svg>
+    <img
+      src="/textures/arsydian-mark.png"
+      alt="Arsydian logo"
+      draggable={false}
+      className="h-[52px] w-auto shrink-0 select-none drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
+    />
   );
 }
 
@@ -306,7 +308,7 @@ export function SilentNightConsole({
           </div>
 
           {/* Center: Frosted Launch Countdown Pill */}
-          <div className="sn-card px-7 py-2 flex flex-col items-center justify-center shrink-0">
+          <div className="sn-card sn-card-compact px-7 py-2 flex flex-col items-center justify-center shrink-0">
             <div className="font-display text-[10px] font-bold tracking-[0.18em] text-rose-400 uppercase mb-0.5">
               {countdownHeading}
             </div>

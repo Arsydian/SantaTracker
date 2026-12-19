@@ -132,69 +132,65 @@
   animation: gemini-settings-pulse 1.2s ease-in-out infinite;
 }
 
-/* Arsydian Silent Night frosted midnight glass, rime corners & winter snowfall */
+/* Arsydian Silent Night frosted midnight glass, crystalline 9-slice rime & winter snowfall */
 .sn-card {
   position: relative;
   border-radius: 14px;
-  border: 1px solid rgba(210, 232, 255, 0.3);
-  background: linear-gradient(155deg, rgba(22, 31, 44, 0.84) 0%, rgba(10, 15, 24, 0.9) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(226, 240, 255, 0.44);
+  background-color: rgba(24, 34, 48, 0.68);
+  background-image:
+    url('/textures/frost-grain.png'),
+    linear-gradient(155deg, rgba(44, 58, 76, 0.54) 0%, rgba(18, 26, 38, 0.72) 100%);
+  background-size: 160px 160px, 100% 100%;
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
   box-shadow:
-    0 14px 34px rgba(0, 0, 0, 0.58),
-    inset 0 1px 0 rgba(235, 245, 255, 0.22),
-    inset 0 -1px 0 rgba(160, 200, 245, 0.14);
+    0 14px 36px rgba(0, 0, 0, 0.58),
+    inset 0 0 24px rgba(210, 232, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(190, 220, 250, 0.22);
 }
 
 .sn-card::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: -1px;
   border-radius: inherit;
+  clip-path: inset(0 round 14px);
   pointer-events: none;
   z-index: 12;
-  opacity: 0.62;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 58px;
+  border-image-source: url('/textures/frost-frame.png');
+  border-image-slice: 145;
+  border-image-width: 58px;
+  border-image-repeat: stretch;
   mix-blend-mode: screen;
-  background-image:
-    radial-gradient(ellipse 140px 70px at 0% 0%, rgba(220, 238, 255, 0.28) 0%, transparent 72%),
-    radial-gradient(ellipse 150px 76px at 100% 0%, rgba(220, 238, 255, 0.32) 0%, transparent 72%),
-    radial-gradient(ellipse 150px 74px at 0% 100%, rgba(210, 232, 255, 0.24) 0%, transparent 72%),
-    radial-gradient(ellipse 160px 80px at 100% 100%, rgba(220, 238, 255, 0.3) 0%, transparent 72%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='112' viewBox='0 0 168 112'%3E%3Cg stroke='%23e8f3ff' stroke-linecap='round' fill='none'%3E%3Cpath d='M168 0 L124 38 M152 14 L144 48 M142 22 L114 26 M168 24 L132 62 M150 42 L156 70 M122 0 L138 28 M96 8 L124 18' stroke-width='0.85' stroke-opacity='0.52'/%3E%3Cpath d='M162 4 L148 34 M146 6 L160 32 M134 14 L158 52 M112 22 L134 44 M156 48 L128 74' stroke-width='0.55' stroke-opacity='0.34'/%3E%3C/g%3E%3Cg fill='%23f8fbff'%3E%3Ccircle cx='160' cy='8' r='1.1' fill-opacity='0.88'/%3E%3Ccircle cx='152' cy='12' r='0.9' fill-opacity='0.78'/%3E%3Ccircle cx='144' cy='7' r='1.2' fill-opacity='0.72'/%3E%3Ccircle cx='158' cy='20' r='0.9' fill-opacity='0.82'/%3E%3Ccircle cx='148' cy='24' r='1.1' fill-opacity='0.68'/%3E%3Ccircle cx='138' cy='15' r='0.8' fill-opacity='0.64'/%3E%3Ccircle cx='162' cy='32' r='1' fill-opacity='0.74'/%3E%3Ccircle cx='154' cy='38' r='0.8' fill-opacity='0.58'/%3E%3Ccircle cx='134' cy='29' r='1' fill-opacity='0.54'/%3E%3Ccircle cx='126' cy='11' r='0.8' fill-opacity='0.52'/%3E%3Ccircle cx='116' cy='21' r='0.7' fill-opacity='0.44'/%3E%3Ccircle cx='142' cy='46' r='0.8' fill-opacity='0.48'/%3E%3Ccircle cx='159' cy='52' r='0.9' fill-opacity='0.55'/%3E%3C/g%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='156' height='108' viewBox='0 0 156 108'%3E%3Cg stroke='%23e8f3ff' stroke-linecap='round' fill='none'%3E%3Cpath d='M0 108 L44 70 M14 94 L22 60 M24 84 L54 78 M0 82 L36 48 M18 64 L12 36 M46 108 L28 76' stroke-width='0.8' stroke-opacity='0.48'/%3E%3Cpath d='M8 100 L24 72 M24 98 L8 74 M36 90 L12 52 M58 84 L32 62' stroke-width='0.55' stroke-opacity='0.32'/%3E%3C/g%3E%3Cg fill='%23f8fbff'%3E%3Ccircle cx='8' cy='98' r='1.1' fill-opacity='0.8'/%3E%3Ccircle cx='16' cy='94' r='0.9' fill-opacity='0.74'/%3E%3Ccircle cx='24' cy='99' r='1.1' fill-opacity='0.66'/%3E%3Ccircle cx='10' cy='86' r='0.9' fill-opacity='0.76'/%3E%3Ccircle cx='20' cy='82' r='1' fill-opacity='0.62'/%3E%3Ccircle cx='30' cy='90' r='0.8' fill-opacity='0.58'/%3E%3Ccircle cx='8' cy='74' r='0.9' fill-opacity='0.64'/%3E%3Ccircle cx='18' cy='68' r='0.8' fill-opacity='0.5'/%3E%3C/g%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='92' viewBox='0 0 136 92'%3E%3Cg stroke='%23e8f3ff' stroke-linecap='round' fill='none'%3E%3Cpath d='M0 0 L36 28 M12 10 L18 36 M22 18 L46 20 M0 20 L28 46' stroke-width='0.75' stroke-opacity='0.4'/%3E%3C/g%3E%3Cg fill='%23f8fbff'%3E%3Ccircle cx='8' cy='8' r='1' fill-opacity='0.72'/%3E%3Ccircle cx='16' cy='11' r='0.8' fill-opacity='0.64'/%3E%3Ccircle cx='10' cy='18' r='0.8' fill-opacity='0.58'/%3E%3Ccircle cx='24' cy='8' r='0.8' fill-opacity='0.5'/%3E%3C/g%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='164' height='110' viewBox='0 0 164 110'%3E%3Cg stroke='%23e8f3ff' stroke-linecap='round' fill='none'%3E%3Cpath d='M164 110 L122 72 M148 94 L140 62 M138 86 L112 80 M164 86 L130 52' stroke-width='0.8' stroke-opacity='0.46'/%3E%3C/g%3E%3Cg fill='%23f8fbff'%3E%3Ccircle cx='154' cy='100' r='1.1' fill-opacity='0.78'/%3E%3Ccircle cx='146' cy='96' r='0.9' fill-opacity='0.7'/%3E%3Ccircle cx='138' cy='101' r='1' fill-opacity='0.62'/%3E%3Ccircle cx='152' cy='88' r='0.9' fill-opacity='0.74'/%3E%3Ccircle cx='142' cy='84' r='0.9' fill-opacity='0.58'/%3E%3C/g%3E%3C/svg%3E");
-  background-position:
-    top left,
-    top right,
-    bottom left,
-    bottom right,
-    top right,
-    bottom left,
-    top left,
-    bottom right;
-  background-repeat: no-repeat;
-  background-size:
-    160px 90px,
-    160px 90px,
-    160px 90px,
-    160px 90px,
-    168px 112px,
-    156px 108px,
-    136px 92px,
-    164px 110px;
+  opacity: 0.78;
+}
+
+.sn-card-compact::after {
+  border-width: 30px;
+  border-image-width: 30px;
+  opacity: 0.72;
 }
 
 .sn-btn {
   position: relative;
   border-radius: 12px;
-  border: 1px solid rgba(210, 232, 255, 0.28);
-  background: linear-gradient(155deg, rgba(24, 34, 48, 0.86) 0%, rgba(12, 18, 28, 0.9) 100%);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 240, 255, 0.38);
+  background-color: rgba(28, 40, 56, 0.72);
+  background-image:
+    url('/textures/frost-grain.png'),
+    linear-gradient(155deg, rgba(48, 64, 84, 0.48) 0%, rgba(18, 26, 38, 0.68) 100%);
+  background-size: 160px 160px, 100% 100%;
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
   box-shadow:
-    0 8px 20px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(235, 245, 255, 0.2);
+    0 8px 20px rgba(0, 0, 0, 0.46),
+    inset 0 0 10px rgba(210, 232, 255, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
 .sn-tag {
