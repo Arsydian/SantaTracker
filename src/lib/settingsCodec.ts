@@ -5,6 +5,8 @@
 import {
   DEFAULT_SETTINGS,
   type AppSettings,
+  type ChristmasLightMode,
+  type ChristmasLightSpeed,
   type ProximityRadiusNm,
   type RadarMinAltFt,
   type RadarRangeNm,
@@ -19,6 +21,15 @@ const VALID_RANGES = new Set<RadarRangeNm>([25, 50, 100, 250]);
 const VALID_SWEEP_RATES = new Set<RadarSweepRate>(['slow', 'med', 'fast']);
 const VALID_MIN_ALTS = new Set<RadarMinAltFt>([0, 5000, 18000]);
 const VALID_PROX_RADII = new Set<ProximityRadiusNm>([100, 250, 500]);
+const VALID_LIGHT_MODES = new Set<ChristmasLightMode>([
+  'alternating',
+  'steady',
+  'chasing',
+  'twinkle',
+  'fade',
+  'off',
+]);
+const VALID_LIGHT_SPEEDS = new Set<ChristmasLightSpeed>(['slow', 'med', 'fast']);
 
 /**
  * Sanitizes an arbitrary partial settings object against defaults and valid bounds.
@@ -110,6 +121,12 @@ export function sanitizeSettings(raw: unknown): AppSettings {
       typeof obj.testFlightNearUser === 'boolean'
         ? obj.testFlightNearUser
         : DEFAULT_SETTINGS.testFlightNearUser,
+    silentNightLightMode: VALID_LIGHT_MODES.has(obj.silentNightLightMode as ChristmasLightMode)
+      ? (obj.silentNightLightMode as ChristmasLightMode)
+      : DEFAULT_SETTINGS.silentNightLightMode,
+    silentNightLightSpeed: VALID_LIGHT_SPEEDS.has(obj.silentNightLightSpeed as ChristmasLightSpeed)
+      ? (obj.silentNightLightSpeed as ChristmasLightSpeed)
+      : DEFAULT_SETTINGS.silentNightLightSpeed,
   };
 }
 

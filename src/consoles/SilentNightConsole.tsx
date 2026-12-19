@@ -1334,7 +1334,10 @@ export function SilentNightConsole({
       </div>
 
       {/* Full-perimeter outdoor C9 red & warm-white Christmas lights */}
-      <PerimeterLightsFrame />
+      <PerimeterLightsFrame
+        mode={settings.silentNightLightMode}
+        speed={settings.silentNightLightSpeed}
+      />
     </div>
   );
 }

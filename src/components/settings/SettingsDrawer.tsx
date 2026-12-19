@@ -11,8 +11,10 @@ import { isValidLatLon } from '../../lib/geo';
 import { resolveTownName } from '../../lib/geocode';
 import { extractPlaylistId } from '../../lib/youtube';
 import {
+  CHRISTMAS_LIGHT_MODES,
   THEME_META,
   type AppSettings,
+  type ChristmasLightSpeed,
   type ClockMode,
   type ProximityRadiusNm,
   type RadarRangeNm,
@@ -32,6 +34,7 @@ interface SettingsDrawerProps {
 const RADAR_RANGES: readonly RadarRangeNm[] = [25, 50, 100, 250];
 const PROX_RADII: readonly ProximityRadiusNm[] = [100, 250, 500];
 const CLOCK_MODES: readonly ClockMode[] = ['utc', 'local'];
+const LIGHT_SPEEDS: readonly ChristmasLightSpeed[] = ['slow', 'med', 'fast'];
 
 /**
  * Renders the slide-over Settings drawer opened from the blinking SETTINGS annunciator tile.
@@ -466,6 +469,64 @@ export function SettingsDrawer({
                 );
               })}
             </div>
+
+            {settings.theme === 'silent-night-tech' && (
+              <div className="mt-2 p-2.5 rounded-md bg-black/30 border border-[var(--panel-border)] space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-tech text-[10px] font-bold tracking-[0.12em] uppercase text-[var(--text-primary)]">
+                    SILENT NIGHT LIGHTS
+                  </span>
+                  <span className="font-mono-tech text-[9.5px] uppercase text-[var(--accent)]">
+                    {CHRISTMAS_LIGHT_MODES.find((m) => m.id === settings.silentNightLightMode)?.label}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  {CHRISTMAS_LIGHT_MODES.map((m) => {
+                    const active = settings.silentNightLightMode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => onUpdate({ silentNightLightMode: m.id })}
+                        className={`tactile-btn py-1.5 px-1.5 rounded font-mono-tech text-[10px] font-bold cursor-pointer truncate ${
+                          active
+                            ? 'bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent)]'
+                            : 'bg-black/40 text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {settings.silentNightLightMode !== 'steady' &&
+                  settings.silentNightLightMode !== 'off' && (
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <span className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
+                        SPEED
+                      </span>
+                      <div className="flex gap-1">
+                        {LIGHT_SPEEDS.map((spd) => (
+                          <button
+                            key={spd}
+                            type="button"
+                            onClick={() => onUpdate({ silentNightLightSpeed: spd })}
+                            className={`tactile-btn px-2.5 py-0.5 rounded font-mono-tech text-[10px] uppercase cursor-pointer ${
+                              settings.silentNightLightSpeed === spd
+                                ? 'bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent)]'
+                                : 'bg-black/40 text-[var(--text-muted)]'
+                            }`}
+                          >
+                            {spd}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+              </div>
+            )}
           </section>
 
           {/* 5. Wall Monitor Kiosk Mode */}

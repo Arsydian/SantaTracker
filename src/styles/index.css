@@ -459,6 +459,84 @@
   animation: xmasBulbAlt 2.4s ease-in-out -1.2s infinite;
 }
 
+.sn-bulb-steady {
+  opacity: 1;
+  filter: brightness(1.12);
+}
+
+.sn-bulb-off {
+  opacity: 0.34;
+  filter: saturate(0.25) brightness(0.46);
+}
+
+@keyframes snBulbChase {
+  0% {
+    opacity: 1;
+    filter: brightness(1.26);
+  }
+  28% {
+    opacity: 0.65;
+    filter: brightness(0.88);
+  }
+  58%,
+  88% {
+    opacity: 0.24;
+    filter: brightness(0.5);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1.26);
+  }
+}
+
+.sn-bulb-chase {
+  animation: snBulbChase 1.6s linear infinite;
+}
+
+@keyframes snBulbTwinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    filter: brightness(0.65);
+  }
+  22% {
+    opacity: 1;
+    filter: brightness(1.25);
+  }
+  38% {
+    opacity: 0.55;
+    filter: brightness(0.82);
+  }
+  56% {
+    opacity: 0.96;
+    filter: brightness(1.18);
+  }
+  76% {
+    opacity: 0.28;
+    filter: brightness(0.55);
+  }
+}
+
+.sn-bulb-twinkle {
+  animation: snBulbTwinkle 2s ease-in-out infinite;
+}
+
+@keyframes snBulbFade {
+  0%,
+  100% {
+    opacity: 1;
+    filter: brightness(1.2);
+  }
+  50% {
+    opacity: 0.26;
+    filter: brightness(0.52);
+  }
+}
+
+.sn-bulb-fade {
+  animation: snBulbFade 3.6s ease-in-out infinite;
+}
+
 @keyframes sleighFlyLtr {
   0% {
     transform: translate3d(-240px, 6px, 0);
@@ -512,6 +590,9 @@
   [data-theme='silent-night-tech'].chassis-bg::before,
   .xmas-bulb-even,
   .xmas-bulb-odd,
+  .sn-bulb-chase,
+  .sn-bulb-twinkle,
+  .sn-bulb-fade,
   .sleigh-flyby-actor,
   .animate-annunciator-blink,
   .animate-annunciator-red-pulse,

@@ -15,6 +15,28 @@ export type TempUnit = 'F' | 'C';
 export type ClockMode = 'utc' | 'local';
 export type RadarSweepRate = 'slow' | 'med' | 'fast';
 export type RadarMinAltFt = 0 | 5000 | 18000;
+export type ChristmasLightMode =
+  | 'alternating'
+  | 'steady'
+  | 'chasing'
+  | 'twinkle'
+  | 'fade'
+  | 'off';
+export type ChristmasLightSpeed = 'slow' | 'med' | 'fast';
+
+export interface ChristmasLightModeMeta {
+  id: ChristmasLightMode;
+  label: string;
+}
+
+export const CHRISTMAS_LIGHT_MODES: readonly ChristmasLightModeMeta[] = [
+  { id: 'alternating', label: 'Alternating' },
+  { id: 'steady', label: 'Always On' },
+  { id: 'chasing', label: 'Chasing' },
+  { id: 'twinkle', label: 'Twinkle' },
+  { id: 'fade', label: 'Slow Fade' },
+  { id: 'off', label: 'Off' },
+];
 
 export interface AppSettings {
   lat: number;
@@ -42,6 +64,8 @@ export interface AppSettings {
   testFlightEnabled: boolean;
   testFlightProgress: number;
   testFlightNearUser: boolean;
+  silentNightLightMode: ChristmasLightMode;
+  silentNightLightSpeed: ChristmasLightSpeed;
 }
 
 export interface ThemeMetaEntry {
@@ -100,4 +124,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   testFlightEnabled: false,
   testFlightProgress: 0.45,
   testFlightNearUser: false,
+  silentNightLightMode: 'alternating',
+  silentNightLightSpeed: 'med',
 };

@@ -76,11 +76,27 @@ describe('settingsCodec', () => {
   it('allows cozy-north-pole, modern-mission, and silent-night-tech themes to round-trip cleanly', () => {
     for (const theme of ['cozy-north-pole', 'modern-mission', 'silent-night-tech'] as const) {
       const shareUrl = encodeSettingsToUrl(
-        { ...DEFAULT_SETTINGS, theme },
+        {
+          ...DEFAULT_SETTINGS,
+          theme,
+          silentNightLightMode: 'chasing',
+          silentNightLightSpeed: 'fast',
+        },
         'https://santa.example.com/',
       );
       const decoded = decodeSettingsFromSearch(new URL(shareUrl).search);
       expect(decoded.settings?.theme).toBe(theme);
+      expect(decoded.settings?.silentNightLightMode).toBe('chasing');
+      expect(decoded.settings?.silentNightLightSpeed).toBe('fast');
     }
+  });
+
+  it('sanitizes unknown Silent Night light mode and speed back to defaults', () => {
+    const clean = sanitizeSettings({
+      silentNightLightMode: 'strobe-INVALID',
+      silentNightLightSpeed: 'ludicrous',
+    });
+    expect(clean.silentNightLightMode).toBe('alternating');
+    expect(clean.silentNightLightSpeed).toBe('med');
   });
 });
