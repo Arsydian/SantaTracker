@@ -7,6 +7,11 @@
 
 import { useEffect, useState } from 'react';
 import { ProximityBanner } from './components/effects/ProximityBanner';
+import {
+  hasSeenOnboarding,
+  markOnboardingSeen,
+  WelcomeTour,
+} from './components/onboarding/WelcomeTour';
 import { SettingsDrawer } from './components/settings/SettingsDrawer';
 import { NoradConsole } from './consoles/NoradConsole';
 import { NorthPoleConsole } from './consoles/NorthPoleConsole';
@@ -34,6 +39,11 @@ export function App() {
   const { settings, updateSettings, resetDefaults, getShareUrl } = useSettings();
   const { now, mission } = useLiveClock(settings);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const isWallUrl = new URLSearchParams(window.location.search).get('mode') === 'wall';
+    return !isWallUrl && !hasSeenOnboarding();
+  });
   const [proximityDismissed, setProximityDismissed] = useState(false);
   const [scale, setScale] = useState<number>(() => computeContainScale());
 
@@ -64,15 +74,16 @@ export function App() {
 
   const wall = useWallMonitor({
     wallMode: settings.wallMode,
-    paused: settingsOpen || proximityAlertActive,
+    paused: settingsOpen || tourOpen || proximityAlertActive,
     autoHideChrome: settings.autoHideChrome,
     wakeLockEnabled: settings.wakeLock,
     burnInShiftEnabled: settings.burnInShift,
   });
 
-  // Global keyboard shortcuts (disabled when typing inside inputs/selects).
+  // Global keyboard shortcuts (disabled while onboarding tour or inputs are active).
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (tourOpen) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -99,7 +110,7 @@ export function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [settings.wallMode, updateSettings, wall, player]);
+  }, [settings.wallMode, updateSettings, wall, player, tourOpen]);
 
   return (
     <div
@@ -230,6 +241,19 @@ export function App() {
         onUpdate={updateSettings}
         onResetDefaults={resetDefaults}
         getShareUrl={getShareUrl}
+        onReplayTour={() => {
+          setSettingsOpen(false);
+          setTourOpen(true);
+        }}
+      />
+
+      <WelcomeTour
+        open={tourOpen}
+        onComplete={() => {
+          markOnboardingSeen();
+          setTourOpen(false);
+        }}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
     </div>
   );

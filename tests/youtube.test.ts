@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { extractPlaylistId } from '../src/lib/youtube';
+import { DEFAULT_PLAYLIST_URL } from '../src/types/settings';
 
 describe('extractPlaylistId', () => {
   it('parses YouTube Music playlist URLs', () => {
@@ -27,5 +28,11 @@ describe('extractPlaylistId', () => {
     expect(extractPlaylistId('')).toBeNull();
     expect(extractPlaylistId('https://music.youtube.com/watch?v=abc123')).toBeNull();
     expect(extractPlaylistId('short')).toBeNull();
+  });
+
+  it('extracts the default YouTube Music holiday playlist ID cleanly', () => {
+    expect(extractPlaylistId(DEFAULT_PLAYLIST_URL)).toBe(
+      'RDCLAK5uy_kOeihDkxwRjMxrIyvzrY3K-iUiWeaxZhY',
+    );
   });
 });

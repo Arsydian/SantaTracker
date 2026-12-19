@@ -98,6 +98,9 @@ export const THEME_META: Record<ThemeId, ThemeMetaEntry> = {
   },
 };
 
+export const DEFAULT_PLAYLIST_URL =
+  'https://music.youtube.com/playlist?list=RDCLAK5uy_kOeihDkxwRjMxrIyvzrY3K-iUiWeaxZhY';
+
 export const DEFAULT_SETTINGS: AppSettings = {
   lat: 38.8977,
   lon: -77.0365,
@@ -108,7 +111,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   radarMinAltFt: 0,
   autoTrack: true,
   clockMode: 'utc',
-  youtubePlaylist: '',
+  youtubePlaylist: DEFAULT_PLAYLIST_URL,
   theme: 'norad-66',
   tempUnit: 'F',
   wallMode: false,

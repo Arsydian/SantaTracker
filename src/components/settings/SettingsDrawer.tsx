@@ -12,6 +12,7 @@ import { resolveTownName } from '../../lib/geocode';
 import { extractPlaylistId } from '../../lib/youtube';
 import {
   CHRISTMAS_LIGHT_MODES,
+  DEFAULT_PLAYLIST_URL,
   THEME_META,
   type AppSettings,
   type ChristmasLightSpeed,
@@ -29,6 +30,7 @@ interface SettingsDrawerProps {
   onUpdate: (patch: Partial<AppSettings>) => void;
   onResetDefaults: () => void;
   getShareUrl: () => string;
+  onReplayTour: () => void;
 }
 
 const RADAR_RANGES: readonly RadarRangeNm[] = [25, 50, 100, 250];
@@ -46,6 +48,7 @@ export function SettingsDrawer({
   onUpdate,
   onResetDefaults,
   getShareUrl,
+  onReplayTour,
 }: SettingsDrawerProps) {
   const [latInput, setLatInput] = useState(String(settings.lat));
   const [lonInput, setLonInput] = useState(String(settings.lon));
@@ -388,9 +391,20 @@ export function SettingsDrawer({
 
           {/* 3. YouTube Music Playlist */}
           <section className="space-y-2 pt-3 border-t border-white/10">
-            <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[var(--accent)]">
-              3. YOUTUBE MUSIC TAPE REEL
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[var(--accent)]">
+                3. YOUTUBE MUSIC TAPE REEL
+              </h3>
+              {playlistInput.trim() !== DEFAULT_PLAYLIST_URL && (
+                <button
+                  type="button"
+                  onClick={() => handlePlaylistChange(DEFAULT_PLAYLIST_URL)}
+                  className="tactile-btn px-2 py-0.5 rounded bg-black/45 font-mono-tech text-[9.5px] font-bold uppercase text-[var(--phosphor)] cursor-pointer"
+                >
+                  USE DEFAULT
+                </button>
+              )}
+            </div>
             <input
               type="text"
               value={playlistInput}
@@ -686,6 +700,13 @@ export function SettingsDrawer({
                 RESET
               </button>
             </div>
+            <button
+              type="button"
+              onClick={onReplayTour}
+              className="tactile-btn w-full py-1.5 px-3 rounded bg-black/40 font-mono-tech text-[10.5px] font-bold tracking-[0.1em] uppercase text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              REPLAY WELCOME TOUR (3 CARDS)
+            </button>
           </section>
         </div>
       </aside>
