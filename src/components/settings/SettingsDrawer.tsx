@@ -31,6 +31,7 @@ interface SettingsDrawerProps {
   onResetDefaults: () => void;
   getShareUrl: () => string;
   onReplayTour: () => void;
+  onTestSleighBells: () => Promise<boolean> | void;
 }
 
 const RADAR_RANGES: readonly RadarRangeNm[] = [25, 50, 100, 250];
@@ -49,6 +50,7 @@ export function SettingsDrawer({
   onResetDefaults,
   getShareUrl,
   onReplayTour,
+  onTestSleighBells,
 }: SettingsDrawerProps) {
   const [latInput, setLatInput] = useState(String(settings.lat));
   const [lonInput, setLonInput] = useState(String(settings.lon));
@@ -56,7 +58,23 @@ export function SettingsDrawer({
   const [playlistInput, setPlaylistInput] = useState(settings.youtubePlaylist);
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [bellsPreviewing, setBellsPreviewing] = useState(false);
+  const bellsTimerRef = useRef<number | null>(null);
   const lastResolvedCoordsRef = useRef<string>(`${settings.lat.toFixed(2)},${settings.lon.toFixed(2)}`);
+
+  useEffect(() => {
+    if (!open && bellsTimerRef.current !== null) {
+      window.clearTimeout(bellsTimerRef.current);
+      bellsTimerRef.current = null;
+      setBellsPreviewing(false);
+    }
+    return () => {
+      if (bellsTimerRef.current !== null) {
+        window.clearTimeout(bellsTimerRef.current);
+        bellsTimerRef.current = null;
+      }
+    };
+  }, [open]);
 
   // Sync local form buffers whenever drawer opens or settings reset.
   useEffect(() => {
@@ -635,6 +653,59 @@ export function SettingsDrawer({
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+            <ToggleSwitch
+              checked={settings.overheadSleighBells}
+              onChange={(val) => onUpdate({ overheadSleighBells: val })}
+              label="Overhead Sleigh Bells Sound"
+              description="Plays a sleigh bells chime when SLEIGH-01 passes overhead of your Home Sector."
+            />
+            {settings.overheadSleighBells && (
+              <div className="pl-2 space-y-2">
+                <div>
+                  <div className="flex justify-between font-mono-tech text-[10px] text-[var(--text-muted)] mb-1">
+                    <span>SLEIGH BELLS VOLUME</span>
+                    <span className="tabular-nums text-[var(--text-primary)] font-bold">
+                      {settings.sleighBellsVolume}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    aria-label="Sleigh bells volume"
+                    value={settings.sleighBellsVolume}
+                    onChange={(e) => onUpdate({ sleighBellsVolume: Number(e.target.value) })}
+                    className="w-full accent-[var(--accent)] cursor-pointer"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={settings.sleighBellsVolume === 0}
+                  onClick={() => {
+                    if (bellsTimerRef.current !== null) {
+                      window.clearTimeout(bellsTimerRef.current);
+                    }
+                    setBellsPreviewing(true);
+                    void onTestSleighBells();
+                    bellsTimerRef.current = window.setTimeout(() => {
+                      bellsTimerRef.current = null;
+                      setBellsPreviewing(false);
+                    }, 6000);
+                  }}
+                  className="tactile-btn w-full py-1.5 px-3 rounded bg-black/40 border-[var(--panel-border)] font-display text-[10.5px] font-bold tracking-[0.1em] uppercase text-[var(--accent)] hover:bg-[var(--accent-soft)] disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[15px]">
+                    {settings.sleighBellsVolume === 0 ? 'volume_off' : 'notifications_active'}
+                  </span>
+                  {settings.sleighBellsVolume === 0
+                    ? 'MUTED (0%)'
+                    : bellsPreviewing
+                      ? 'CHIMING SLEIGH BELLS...'
+                      : 'TEST SLEIGH BELLS'}
+                </button>
               </div>
             )}
           </section>

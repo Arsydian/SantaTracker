@@ -54,6 +54,11 @@ export function sanitizeSettings(raw: unknown): AppSettings {
       ? Math.max(0, Math.min(1, obj.testFlightProgress))
       : DEFAULT_SETTINGS.testFlightProgress;
 
+  const sleighBellsVolumeRaw =
+    typeof obj.sleighBellsVolume === 'number' && Number.isFinite(obj.sleighBellsVolume)
+      ? Math.max(0, Math.min(100, Math.round(obj.sleighBellsVolume)))
+      : DEFAULT_SETTINGS.sleighBellsVolume;
+
   // All four single-page themes are active in v1.3.0; unknown values fall back to NORAD-66.
   const theme: ThemeId =
     obj.theme === 'cozy-north-pole' ||
@@ -112,6 +117,11 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     proximityRadiusNm: VALID_PROX_RADII.has(obj.proximityRadiusNm as ProximityRadiusNm)
       ? (obj.proximityRadiusNm as ProximityRadiusNm)
       : DEFAULT_SETTINGS.proximityRadiusNm,
+    overheadSleighBells:
+      typeof obj.overheadSleighBells === 'boolean'
+        ? obj.overheadSleighBells
+        : DEFAULT_SETTINGS.overheadSleighBells,
+    sleighBellsVolume: sleighBellsVolumeRaw,
     testFlightEnabled:
       typeof obj.testFlightEnabled === 'boolean'
         ? obj.testFlightEnabled

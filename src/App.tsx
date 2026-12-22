@@ -19,6 +19,7 @@ import { SilentNightConsole } from './consoles/SilentNightConsole';
 import { TechTelemetryConsole } from './consoles/TechTelemetryConsole';
 import { useFlights } from './hooks/useFlights';
 import { useLiveClock } from './hooks/useLiveClock';
+import { useOverheadSleighBells } from './hooks/useOverheadSleighBells';
 import { useSettings } from './hooks/useSettings';
 import { useWallMonitor } from './hooks/useWallMonitor';
 import { useWeather } from './hooks/useWeather';
@@ -50,6 +51,11 @@ export function App() {
   const flights = useFlights(settings.lat, settings.lon, settings.radarRangeNm);
   const weather = useWeather(settings.lat, settings.lon);
   const player = useYouTubePlayer(settings.youtubePlaylist);
+  const sleighBells = useOverheadSleighBells({
+    mission,
+    settings,
+    isMuted: player.isMuted,
+  });
 
   // Recompute `contain` transform scale cleanly on viewport resize.
   useEffect(() => {
@@ -245,6 +251,7 @@ export function App() {
           setSettingsOpen(false);
           setTourOpen(true);
         }}
+        onTestSleighBells={sleighBells.previewBells}
       />
 
       <WelcomeTour

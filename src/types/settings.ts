@@ -61,6 +61,8 @@ export interface AppSettings {
   crtVignette: boolean;
   proximityInterrupt: boolean;
   proximityRadiusNm: ProximityRadiusNm;
+  overheadSleighBells: boolean;
+  sleighBellsVolume: number;
   testFlightEnabled: boolean;
   testFlightProgress: number;
   testFlightNearUser: boolean;
@@ -124,6 +126,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   crtVignette: true,
   proximityInterrupt: true,
   proximityRadiusNm: 250,
+  overheadSleighBells: true,
+  sleighBellsVolume: 40,
   testFlightEnabled: false,
   testFlightProgress: 0.45,
   testFlightNearUser: false,

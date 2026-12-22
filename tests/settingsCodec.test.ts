@@ -99,4 +99,24 @@ describe('settingsCodec', () => {
     expect(clean.silentNightLightMode).toBe('alternating');
     expect(clean.silentNightLightSpeed).toBe('med');
   });
+
+  it('defaults, round-trips, and sanitizes overheadSleighBells and sleighBellsVolume', () => {
+    expect(DEFAULT_SETTINGS.overheadSleighBells).toBe(true);
+    expect(DEFAULT_SETTINGS.sleighBellsVolume).toBe(40);
+
+    const shareUrl = encodeSettingsToUrl(
+      { ...DEFAULT_SETTINGS, overheadSleighBells: false, sleighBellsVolume: 25 },
+      'https://santa.example.com/',
+    );
+    const decoded = decodeSettingsFromSearch(new URL(shareUrl).search);
+    expect(decoded.settings?.overheadSleighBells).toBe(false);
+    expect(decoded.settings?.sleighBellsVolume).toBe(25);
+
+    const clean = sanitizeSettings({ overheadSleighBells: 'yes-please', sleighBellsVolume: 'loud' });
+    expect(clean.overheadSleighBells).toBe(true);
+    expect(clean.sleighBellsVolume).toBe(40);
+
+    expect(sanitizeSettings({ sleighBellsVolume: -10 }).sleighBellsVolume).toBe(0);
+    expect(sanitizeSettings({ sleighBellsVolume: 150 }).sleighBellsVolume).toBe(100);
+  });
 });
