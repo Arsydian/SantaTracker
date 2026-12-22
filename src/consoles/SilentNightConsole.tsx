@@ -2,7 +2,7 @@
  * Locked 1920x1080 single-page Arsydian Silent Night console featuring frosted obsidian
  * glass cards with crystalline rime corners, full-perimeter alternating red/warm-white
  * C9 Christmas lights, falling snow, sculpted moonlit snowbanks, Arsydian A-mark header,
- * live USA-centered world map, 360-degree ADS-B radar, combined flight/audio visualizer,
+ * live Santa-centered world map, 360-degree ADS-B radar, combined flight/audio visualizer,
  * live hourly weather forecast, and working quick-control toggles.
  */
 
@@ -26,12 +26,10 @@ import {
   formatVisibility,
 } from '../lib/weather';
 import {
-  buildMercatorRouteSegments,
-  buildSolarTerminatorPath,
-  getWorldMapGeometry,
+  buildSantaFlightPaths,
+  createWorldMapView,
   MAP_HEIGHT,
   MAP_WIDTH,
-  projectMercator,
 } from '../lib/worldMap';
 import type {
   AppSettings,
@@ -149,22 +147,21 @@ export function SilentNightConsole({
     return () => controller.abort();
   }, [settings.lat, settings.lon, settings.locationLabel, onUpdateSettings]);
 
-  const worldGeo = useMemo(() => getWorldMapGeometry(), []);
-  const routeSegments = useMemo(
-    () => buildMercatorRouteSegments(mission.routeWaypoints),
-    [mission.routeWaypoints],
+  const mapView = useMemo(
+    () => createWorldMapView(mission.sleigh.lon, mission.sleigh.lat),
+    [mission.sleigh.lon, mission.sleigh.lat],
   );
-  const traversedSegments = useMemo(() => {
-    const done = mission.routeWaypoints.filter((w) => w.progress <= mission.routeProgress);
-    return buildMercatorRouteSegments(done);
-  }, [mission.routeWaypoints, mission.routeProgress]);
+  const flightPaths = useMemo(
+    () => buildSantaFlightPaths(mapView, mission),
+    [mapView, mission],
+  );
 
   const halfMinuteBucket = Math.floor(now.getTime() / 30_000);
   const terminatorPath = useMemo(() => {
     void halfMinuteBucket;
-    return buildSolarTerminatorPath(now);
+    return mapView.buildSolarTerminatorPath(now);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [halfMinuteBucket]);
+  }, [mapView, halfMinuteBucket]);
 
   const filteredAircraft = useMemo(
     () =>
@@ -190,8 +187,8 @@ export function SilentNightConsole({
   const rudolphVerdict = useMemo(() => evaluateSleighConditions(weather), [weather]);
   const townName = formatTownOnly(settings.locationLabel);
 
-  const [homeX, homeY] = projectMercator(settings.lon, settings.lat);
-  const [sleighX, sleighY] = projectMercator(mission.sleigh.lon, mission.sleigh.lat);
+  const [homeX, homeY] = mapView.project(settings.lon, settings.lat);
+  const [sleighX, sleighY] = mapView.project(mission.sleigh.lon, mission.sleigh.lat);
 
   const cd = mission.launchCountdown;
   const countdownHeading =
@@ -625,47 +622,57 @@ export function SilentNightConsole({
                         'radial-gradient(ellipse at 50% 45%, #16293d 0%, #09121d 84%)',
                     }}
                   >
-                    <path d={worldGeo.landPath} fill="#354b62" fillOpacity="0.88" />
+                    <path d={mapView.geometry.landPath} fill="#354b62" fillOpacity="0.88" />
                     <path d={terminatorPath} fill="rgba(4, 9, 18, 0.45)" />
                     <path
-                      d={worldGeo.bordersPath}
+                      d={mapView.geometry.bordersPath}
                       fill="none"
                       stroke="rgba(165, 214, 245, 0.34)"
                       strokeWidth="0.9"
                     />
                     <path
-                      d={worldGeo.coastlinePath}
+                      d={mapView.geometry.coastlinePath}
                       fill="none"
                       stroke="rgba(147, 219, 252, 0.65)"
                       strokeWidth="1.15"
                     />
 
-                    {/* Planned dashed geodesic route */}
-                    {routeSegments.map((d, i) => (
+                    {/* Faint red dashed trip path */}
+                    {flightPaths.tripPath && (
                       <path
-                        key={`sn-plan-${i}`}
-                        d={d}
+                        d={flightPaths.tripPath}
                         fill="none"
-                        stroke="rgba(103, 232, 249, 0.6)"
-                        strokeWidth="1.8"
-                        strokeDasharray="6 6"
+                        stroke="#f87171"
+                        strokeOpacity="0.45"
+                        strokeWidth="1.9"
+                        strokeDasharray="8 7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    )}
+
+                    {/* Faint green dotted path to next destination */}
+                    {flightPaths.nextLegPath && (
+                      <path
+                        d={flightPaths.nextLegPath}
+                        fill="none"
+                        stroke="#4ade80"
+                        strokeOpacity="0.52"
+                        strokeWidth="2.3"
+                        strokeDasharray="0.5 7.5"
                         strokeLinecap="round"
                       />
-                    ))}
+                    )}
 
-                    {/* Traversed glowing route when airborne */}
-                    {mission.phase !== 'pre-launch' &&
-                      traversedSegments.map((d, i) => (
-                        <path
-                          key={`sn-done-${i}`}
-                          d={d}
-                          fill="none"
-                          stroke="#67e8f9"
-                          strokeWidth="2.8"
-                          strokeLinecap="round"
-                          style={{ filter: 'drop-shadow(0 0 6px rgba(103,232,249,0.85))' }}
-                        />
-                      ))}
+                    {flightPaths.nextDestinationPoint && (
+                      <circle
+                        cx={flightPaths.nextDestinationPoint[0]}
+                        cy={flightPaths.nextDestinationPoint[1]}
+                        r="3.5"
+                        fill="#4ade80"
+                        fillOpacity="0.55"
+                      />
+                    )}
 
                     {/* Home Sector marker */}
                     <g transform={`translate(${homeX}, ${homeY})`}>
@@ -684,29 +691,37 @@ export function SilentNightConsole({
                       </text>
                     </g>
 
-                    {/* Live glowing crimson sleigh beacon when airborne */}
-                    {mission.phase === 'airborne' && (
-                      <g transform={`translate(${sleighX}, ${sleighY})`}>
-                        <circle r="20" fill="#ef4444" fillOpacity="0.28" />
-                        <circle
-                          r="8"
-                          fill="#ef4444"
-                          stroke="#ffffff"
-                          strokeWidth="2"
-                          style={{ filter: 'drop-shadow(0 0 10px rgba(239,68,68,0.95))' }}
-                        />
-                        <text
-                          x="13"
-                          y="4"
-                          fill="#ffffff"
-                          fontSize="12.5"
-                          fontFamily="Inter, sans-serif"
-                          fontWeight="800"
-                        >
-                          SLEIGH-01
-                        </text>
-                      </g>
-                    )}
+                    {/* Live glowing crimson sleigh beacon centered on map */}
+                    <g transform={`translate(${sleighX}, ${sleighY})`}>
+                      <circle
+                        r="20"
+                        fill="#ef4444"
+                        fillOpacity={mission.phase === 'airborne' ? 0.28 : 0.18}
+                      />
+                      <circle
+                        r="8"
+                        fill="#ef4444"
+                        stroke="#ffffff"
+                        strokeWidth="2"
+                        style={{
+                          filter: `drop-shadow(0 0 10px ${
+                            mission.phase === 'airborne'
+                              ? 'rgba(239,68,68,0.95)'
+                              : 'rgba(239,68,68,0.5)'
+                          })`,
+                        }}
+                      />
+                      <text
+                        x="13"
+                        y="4"
+                        fill="#ffffff"
+                        fontSize="12.5"
+                        fontFamily="Inter, sans-serif"
+                        fontWeight="800"
+                      >
+                        SLEIGH-01
+                      </text>
+                    </g>
                   </svg>
 
                   {/* Top-left floating frosted coordinates badge */}

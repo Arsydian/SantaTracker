@@ -5,12 +5,10 @@
 
 import { useMemo } from 'react';
 import {
-  buildMercatorRouteSegments,
-  buildSolarTerminatorPath,
-  getWorldMapGeometry,
+  buildSantaFlightPaths,
+  createWorldMapView,
   MAP_HEIGHT,
   MAP_WIDTH,
-  projectMercator,
 } from '../../lib/worldMap';
 import type { AppSettings } from '../../types/settings';
 import type { MissionState } from '../../types/telemetry';
@@ -23,8 +21,8 @@ interface MercatorCrtOverlayProps {
 }
 
 /**
- * Renders the accurate Mercator projection map, solar terminator, and geodesic flight
- * trajectory clipped cleanly to the curved CRT monitor glass.
+ * Renders a Santa-centered Mercator projection map, solar terminator, and geodesic
+ * next-leg / trip trail paths clipped cleanly to the curved CRT monitor glass.
  */
 export function MercatorCrtOverlay({
   now,
@@ -32,37 +30,32 @@ export function MercatorCrtOverlay({
   settings,
   radius = 22,
 }: MercatorCrtOverlayProps) {
-  const worldGeo = useMemo(() => getWorldMapGeometry(), []);
-  const routeSegments = useMemo(
-    () => buildMercatorRouteSegments(mission.routeWaypoints),
-    [mission.routeWaypoints],
+  const mapView = useMemo(
+    () => createWorldMapView(mission.sleigh.lon, mission.sleigh.lat),
+    [mission.sleigh.lon, mission.sleigh.lat],
+  );
+  const flightPaths = useMemo(
+    () => buildSantaFlightPaths(mapView, mission),
+    [mapView, mission],
   );
 
-  // Recompute solar terminator every 30s to keep SVG light yet responsive.
+  // Recompute solar terminator every 30s (and when map center changes) to keep SVG light yet accurate.
   const halfMinuteBucket = Math.floor(now.getTime() / 30_000);
   const terminatorPath = useMemo(() => {
     void halfMinuteBucket;
-    return buildSolarTerminatorPath(now);
+    return mapView.buildSolarTerminatorPath(now);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [halfMinuteBucket]);
+  }, [mapView, halfMinuteBucket]);
 
   const utcHours = now.getUTCHours() + now.getUTCMinutes() / 60;
   const sunLon = ((12 - utcHours) * 15 + 540) % 360 - 180;
   const antiSunLon = ((sunLon + 180 + 540) % 360) - 180;
-  const [sunX, sunY] = projectMercator(sunLon, -12);
-  const [nightX, nightY] = projectMercator(antiSunLon, -12);
+  const [sunX, sunY] = mapView.project(sunLon, -12);
+  const [nightX, nightY] = mapView.project(antiSunLon, -12);
+  const equatorY = mapView.project(0, 0)[1];
 
-  const [homeX, homeY] = projectMercator(settings.lon, settings.lat);
-  const [sleighX, sleighY] = projectMercator(mission.sleigh.lon, mission.sleigh.lat);
-
-  const traversedWaypoints = useMemo(
-    () => mission.routeWaypoints.filter((w) => w.progress <= mission.routeProgress),
-    [mission.routeWaypoints, mission.routeProgress],
-  );
-  const traversedSegments = useMemo(
-    () => buildMercatorRouteSegments(traversedWaypoints),
-    [traversedWaypoints],
-  );
+  const [homeX, homeY] = mapView.project(settings.lon, settings.lat);
+  const [sleighX, sleighY] = mapView.project(mission.sleigh.lon, mission.sleigh.lat);
 
   return (
     <div
@@ -78,18 +71,18 @@ export function MercatorCrtOverlay({
         preserveAspectRatio="xMidYMid slice"
         className="w-full h-full block"
       >
-        <path d={worldGeo.landPath} fill="#62b883" fillOpacity="0.82" />
+        <path d={mapView.geometry.landPath} fill="#62b883" fillOpacity="0.82" />
         <path d={terminatorPath} fill="rgba(2, 10, 7, 0.56)" />
 
         <path
-          d={worldGeo.bordersPath}
+          d={mapView.geometry.bordersPath}
           fill="none"
           stroke="#0b281a"
           strokeWidth="1.2"
           strokeOpacity="0.85"
         />
         <path
-          d={worldGeo.coastlinePath}
+          d={mapView.geometry.coastlinePath}
           fill="none"
           stroke="#a1efc2"
           strokeWidth="1.1"
@@ -98,37 +91,48 @@ export function MercatorCrtOverlay({
 
         <line
           x1="0"
-          y1={projectMercator(0, 0)[1]}
+          y1={equatorY}
           x2={MAP_WIDTH}
-          y2={projectMercator(0, 0)[1]}
+          y2={equatorY}
           stroke="rgba(134, 239, 172, 0.16)"
           strokeWidth="1"
           strokeDasharray="4 6"
         />
 
-        {routeSegments.map((d, i) => (
+        {flightPaths.tripPath && (
           <path
-            key={`plan-${i}`}
-            d={d}
+            d={flightPaths.tripPath}
             fill="none"
-            stroke="rgba(209, 250, 229, 0.72)"
+            stroke="#f87171"
+            strokeOpacity="0.48"
             strokeWidth="2.1"
-            strokeDasharray="7 6"
+            strokeDasharray="8 7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        )}
+
+        {flightPaths.nextLegPath && (
+          <path
+            d={flightPaths.nextLegPath}
+            fill="none"
+            stroke="#86efac"
+            strokeOpacity="0.55"
+            strokeWidth="2.5"
+            strokeDasharray="0.5 7.5"
             strokeLinecap="round"
           />
-        ))}
+        )}
 
-        {mission.phase !== 'pre-launch' &&
-          traversedSegments.map((d, i) => (
-            <path
-              key={`done-${i}`}
-              d={d}
-              fill="none"
-              stroke="#fde047"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-            />
-          ))}
+        {flightPaths.nextDestinationPoint && (
+          <circle
+            cx={flightPaths.nextDestinationPoint[0]}
+            cy={flightPaths.nextDestinationPoint[1]}
+            r="3.5"
+            fill="#86efac"
+            fillOpacity="0.55"
+          />
+        )}
 
         <g transform={`translate(${sunX}, ${sunY})`} opacity="0.88">
           <circle r="11" fill="#facc15" fillOpacity="0.22" />
@@ -177,22 +181,24 @@ export function MercatorCrtOverlay({
           </text>
         </g>
 
-        {mission.phase === 'airborne' && (
-          <g transform={`translate(${sleighX}, ${sleighY})`}>
-            <circle r="15" fill="#ef4444" fillOpacity="0.28" />
-            <circle r="7.5" fill="#ef4444" stroke="#fef08a" strokeWidth="2.2" />
-            <text
-              x="14"
-              y="4"
-              fill="#fef08a"
-              fontSize="17"
-              fontFamily="Archivo, sans-serif"
-              fontWeight="800"
-            >
-              SLEIGH-01
-            </text>
-          </g>
-        )}
+        <g transform={`translate(${sleighX}, ${sleighY})`}>
+          <circle
+            r="15"
+            fill="#ef4444"
+            fillOpacity={mission.phase === 'airborne' ? 0.28 : 0.18}
+          />
+          <circle r="7.5" fill="#ef4444" stroke="#fef08a" strokeWidth="2.2" />
+          <text
+            x="14"
+            y="4"
+            fill="#fef08a"
+            fontSize="17"
+            fontFamily="Archivo, sans-serif"
+            fontWeight="800"
+          >
+            SLEIGH-01
+          </text>
+        </g>
       </svg>
 
       <div className="pointer-events-none absolute inset-x-3 bottom-2 flex items-center justify-between px-2 py-0.5 rounded bg-black/55 border border-emerald-400/20">

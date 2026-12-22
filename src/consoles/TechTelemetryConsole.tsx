@@ -1,6 +1,6 @@
 /**
  * Locked 1920x1080 single-page Tech Telemetry console styled in deep midnight glass
- * with thin animated Gemini-spectrum glowing borders, USA-centered vector world map,
+ * with thin animated Gemini-spectrum glowing borders, Santa-centered vector world map,
  * live 360-degree ADS-B radar, audio spectrum visualizer, and route timeline.
  */
 
@@ -22,12 +22,10 @@ import {
   formatVisibility,
 } from '../lib/weather';
 import {
-  buildMercatorRouteSegments,
-  buildSolarTerminatorPath,
-  getWorldMapGeometry,
+  buildSantaFlightPaths,
+  createWorldMapView,
   MAP_HEIGHT,
   MAP_WIDTH,
-  projectMercator,
 } from '../lib/worldMap';
 import type {
   AppSettings,
@@ -120,22 +118,21 @@ export function TechTelemetryConsole({
     return () => controller.abort();
   }, [settings.lat, settings.lon, settings.locationLabel, onUpdateSettings]);
 
-  const worldGeo = useMemo(() => getWorldMapGeometry(), []);
-  const routeSegments = useMemo(
-    () => buildMercatorRouteSegments(mission.routeWaypoints),
-    [mission.routeWaypoints],
+  const mapView = useMemo(
+    () => createWorldMapView(mission.sleigh.lon, mission.sleigh.lat),
+    [mission.sleigh.lon, mission.sleigh.lat],
   );
-  const traversedSegments = useMemo(() => {
-    const done = mission.routeWaypoints.filter((w) => w.progress <= mission.routeProgress);
-    return buildMercatorRouteSegments(done);
-  }, [mission.routeWaypoints, mission.routeProgress]);
+  const flightPaths = useMemo(
+    () => buildSantaFlightPaths(mapView, mission),
+    [mapView, mission],
+  );
 
   const halfMinuteBucket = Math.floor(now.getTime() / 30_000);
   const terminatorPath = useMemo(() => {
     void halfMinuteBucket;
-    return buildSolarTerminatorPath(now);
+    return mapView.buildSolarTerminatorPath(now);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [halfMinuteBucket]);
+  }, [mapView, halfMinuteBucket]);
 
   const filteredAircraft = useMemo(
     () =>
@@ -205,8 +202,8 @@ export function TechTelemetryConsole({
           })()
         : 'COMPLETE';
 
-  const [homeX, homeY] = projectMercator(settings.lon, settings.lat);
-  const [sleighX, sleighY] = projectMercator(mission.sleigh.lon, mission.sleigh.lat);
+  const [homeX, homeY] = mapView.project(settings.lon, settings.lat);
+  const [sleighX, sleighY] = mapView.project(mission.sleigh.lon, mission.sleigh.lat);
 
   // Build concise 6-milestone timeline anchored on the user's town when airborne/pre-launch.
   const timelineStops = useMemo(() => {
@@ -600,7 +597,7 @@ export function TechTelemetryConsole({
 
         {/* ---------- CENTER COLUMN ---------- */}
         <div className="min-h-0 flex flex-col gap-3.5">
-          {/* Global Tracker USA-Centered Vector Map */}
+          {/* Global Tracker Santa-Centered Vector Map */}
           <section className="gemini-card flex-1 min-h-0 overflow-hidden flex flex-col">
             <div className="relative flex-1 min-h-0 overflow-hidden rounded-[14px]">
               <svg
@@ -612,47 +609,57 @@ export function TechTelemetryConsole({
                     'radial-gradient(ellipse at 50% 45%, #0c1f3a 0%, #050d1c 80%)',
                 }}
               >
-                <path d={worldGeo.landPath} fill="#183256" fillOpacity="0.92" />
+                <path d={mapView.geometry.landPath} fill="#183256" fillOpacity="0.92" />
                 <path d={terminatorPath} fill="rgba(2, 6, 18, 0.56)" />
                 <path
-                  d={worldGeo.bordersPath}
+                  d={mapView.geometry.bordersPath}
                   fill="none"
                   stroke="rgba(56, 189, 248, 0.28)"
                   strokeWidth="1"
                 />
                 <path
-                  d={worldGeo.coastlinePath}
+                  d={mapView.geometry.coastlinePath}
                   fill="none"
                   stroke="rgba(125, 211, 252, 0.62)"
                   strokeWidth="1.15"
                 />
 
-                {/* Planned dashed geodesic route */}
-                {routeSegments.map((d, i) => (
+                {/* Faint red dashed trip path */}
+                {flightPaths.tripPath && (
                   <path
-                    key={`tt-plan-${i}`}
-                    d={d}
+                    d={flightPaths.tripPath}
                     fill="none"
-                    stroke="rgba(125, 211, 252, 0.58)"
-                    strokeWidth="2"
-                    strokeDasharray="6 6"
+                    stroke="#f87171"
+                    strokeOpacity="0.45"
+                    strokeWidth="1.9"
+                    strokeDasharray="8 7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                )}
+
+                {/* Faint green dotted path to next destination */}
+                {flightPaths.nextLegPath && (
+                  <path
+                    d={flightPaths.nextLegPath}
+                    fill="none"
+                    stroke="#4ade80"
+                    strokeOpacity="0.52"
+                    strokeWidth="2.3"
+                    strokeDasharray="0.5 7.5"
                     strokeLinecap="round"
                   />
-                ))}
+                )}
 
-                {/* Active golden traversed path when airborne */}
-                {mission.phase !== 'pre-launch' &&
-                  traversedSegments.map((d, i) => (
-                    <path
-                      key={`tt-done-${i}`}
-                      d={d}
-                      fill="none"
-                      stroke="#fbbf24"
-                      strokeWidth="2.8"
-                      strokeLinecap="round"
-                      style={{ filter: 'drop-shadow(0 0 6px rgba(251,191,36,0.75))' }}
-                    />
-                  ))}
+                {flightPaths.nextDestinationPoint && (
+                  <circle
+                    cx={flightPaths.nextDestinationPoint[0]}
+                    cy={flightPaths.nextDestinationPoint[1]}
+                    r="3.5"
+                    fill="#4ade80"
+                    fillOpacity="0.55"
+                  />
+                )}
 
                 {/* Home Sector beacon */}
                 <g transform={`translate(${homeX}, ${homeY})`}>
@@ -671,29 +678,37 @@ export function TechTelemetryConsole({
                   </text>
                 </g>
 
-                {/* Live SLEIGH-01 beacon when airborne */}
-                {mission.phase === 'airborne' && (
-                  <g transform={`translate(${sleighX}, ${sleighY})`}>
-                    <circle r="19" fill="#fbbf24" fillOpacity="0.24" />
-                    <circle
-                      r="8"
-                      fill="#f59e0b"
-                      stroke="#fef3c7"
-                      strokeWidth="2.2"
-                      style={{ filter: 'drop-shadow(0 0 10px rgba(251,191,36,0.95))' }}
-                    />
-                    <text
-                      x="14"
-                      y="4"
-                      fill="#fef3c7"
-                      fontSize="14"
-                      fontFamily="Archivo, sans-serif"
-                      fontWeight="800"
-                    >
-                      SLEIGH-01
-                    </text>
-                  </g>
-                )}
+                {/* Live SLEIGH-01 beacon centered on map */}
+                <g transform={`translate(${sleighX}, ${sleighY})`}>
+                  <circle
+                    r="19"
+                    fill="#fbbf24"
+                    fillOpacity={mission.phase === 'airborne' ? 0.24 : 0.16}
+                  />
+                  <circle
+                    r="8"
+                    fill="#f59e0b"
+                    stroke="#fef3c7"
+                    strokeWidth="2.2"
+                    style={{
+                      filter: `drop-shadow(0 0 10px ${
+                        mission.phase === 'airborne'
+                          ? 'rgba(251,191,36,0.95)'
+                          : 'rgba(251,191,36,0.5)'
+                      })`,
+                    }}
+                  />
+                  <text
+                    x="14"
+                    y="4"
+                    fill="#fef3c7"
+                    fontSize="14"
+                    fontFamily="Archivo, sans-serif"
+                    fontWeight="800"
+                  >
+                    SLEIGH-01
+                  </text>
+                </g>
               </svg>
 
               {/* Floating Top Glass HUD */}

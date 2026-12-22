@@ -1,18 +1,25 @@
 /**
- * Accurate Mercator projection world map utilities powered by `world-atlas`
- * TopoJSON (`countries-110m.json`), `topojson-client`, and `d3-geo`.
+ * Dynamic Santa-centered Mercator projection world map utilities powered by
+ * `world-atlas` TopoJSON (`countries-110m.json`), `topojson-client`, and `d3-geo`.
  * Provides land polygons, international country borders, solar day/night terminator
- * geometry, and smooth geodesic flight route segments split cleanly at the antimeridian.
+ * geometry, and geodesic flight path helpers split cleanly at the rotated map edge.
  */
 
-import { geoCircle, geoMercator, geoPath } from 'd3-geo';
+import { geoCircle, geoMercator, geoPath, type GeoPermissibleObjects } from 'd3-geo';
 import { feature, mesh } from 'topojson-client';
 import type { GeometryCollection, Objects, Topology } from 'topojson-specification';
 import worldTopologyRaw from 'world-atlas/countries-110m.json';
-import type { SantaWaypoint } from '../types/telemetry';
+import type { MissionState } from '../types/telemetry';
 
 export const MAP_WIDTH = 1000;
 export const MAP_HEIGHT = 450;
+export const MAP_SCALE = 160;
+/**
+ * Ensures the ±85.05° Mercator cylinder bounds stay beyond y=0 and y=MAP_HEIGHT
+ * at MAP_SCALE=160 so the December polar-night terminator never clips horizontally.
+ */
+export const MAX_CENTER_LAT = 68;
+const MAX_POINT_LAT = 82;
 
 interface WorldObjects extends Objects {
   countries: GeometryCollection;
@@ -21,15 +28,40 @@ interface WorldObjects extends Objects {
 
 const worldTopology = worldTopologyRaw as unknown as Topology<WorldObjects>;
 
-const MAP_CENTER_LON = -96;
+interface WorldGeoSources {
+  landGeo: GeoPermissibleObjects;
+  countriesMesh: GeoPermissibleObjects;
+  coastlineMesh: GeoPermissibleObjects;
+}
 
-const projection = geoMercator()
-  .rotate([-MAP_CENTER_LON, 0])
-  .scale(158)
-  .center([0, 25])
-  .translate([MAP_WIDTH / 2, MAP_HEIGHT * 0.54]);
+let cachedSources: WorldGeoSources | null = null;
 
-const pathGenerator = geoPath(projection);
+function getWorldGeoSources(): WorldGeoSources {
+  if (cachedSources) return cachedSources;
+
+  cachedSources = {
+    landGeo: feature(worldTopology, worldTopology.objects.land),
+    countriesMesh: mesh(
+      worldTopology,
+      worldTopology.objects.countries,
+      (a, b) => a !== b,
+    ),
+    coastlineMesh: mesh(
+      worldTopology,
+      worldTopology.objects.countries,
+      (a, b) => a === b,
+    ),
+  };
+  return cachedSources;
+}
+
+function normalizeLon(lon: number): number {
+  return ((((lon + 180) % 360) + 360) % 360) - 180;
+}
+
+function clampLat(lat: number, maxAbs: number): number {
+  return Math.max(-maxAbs, Math.min(maxAbs, lat));
+}
 
 export interface WorldMapGeometry {
   landPath: string;
@@ -37,108 +69,136 @@ export interface WorldMapGeometry {
   coastlinePath: string;
 }
 
-let cachedGeometry: WorldMapGeometry | null = null;
+export interface WorldMapView {
+  centerLon: number;
+  centerLat: number;
+  geometry: WorldMapGeometry;
+  project: (lon: number, lat: number) => [number, number];
+  buildSolarTerminatorPath: (now: Date) => string;
+  buildGeodesicPath: (points: ReadonlyArray<[number, number]>) => string;
+}
+
+export interface SantaFlightPaths {
+  tripPath: string;
+  nextLegPath: string;
+  nextDestinationPoint: [number, number] | null;
+}
 
 /**
- * Lazily computes and caches SVG path strings for land, country borders, and coastlines.
+ * Builds a Mercator world map view centered on `[centerLon, centerLat]` (with
+ * latitude clamped to `[-MAX_CENTER_LAT, MAX_CENTER_LAT]` for continuous polar framing).
  */
-export function getWorldMapGeometry(): WorldMapGeometry {
-  if (cachedGeometry) return cachedGeometry;
+export function createWorldMapView(centerLon: number, centerLat: number): WorldMapView {
+  const normLon = normalizeLon(centerLon);
+  const clampedCenterLat = clampLat(centerLat, MAX_CENTER_LAT);
 
-  const landGeo = feature(worldTopology, worldTopology.objects.land);
-  const countriesMesh = mesh(
-    worldTopology,
-    worldTopology.objects.countries,
-    (a, b) => a !== b,
-  );
-  const coastlineMesh = mesh(
-    worldTopology,
-    worldTopology.objects.countries,
-    (a, b) => a === b,
-  );
+  const projection = geoMercator()
+    .rotate([-normLon, 0])
+    .scale(MAP_SCALE)
+    .center([0, clampedCenterLat])
+    .translate([MAP_WIDTH / 2, MAP_HEIGHT / 2]);
 
-  cachedGeometry = {
-    landPath: pathGenerator(landGeo) ?? '',
-    bordersPath: pathGenerator(countriesMesh) ?? '',
-    coastlinePath: pathGenerator(coastlineMesh) ?? '',
+  const pathGenerator = geoPath(projection);
+  const sources = getWorldGeoSources();
+
+  const geometry: WorldMapGeometry = {
+    landPath: pathGenerator(sources.landGeo) ?? '',
+    bordersPath: pathGenerator(sources.countriesMesh) ?? '',
+    coastlinePath: pathGenerator(sources.coastlineMesh) ?? '',
   };
-  return cachedGeometry;
-}
 
-/**
- * Projects [lon, lat] onto the 1000x520 Mercator viewport, clamping extreme polar
- * latitudes cleanly so North Pole launch/return coordinates stay visible at the top edge.
- */
-export function projectMercator(lon: number, lat: number): [number, number] {
-  const clampedLat = Math.max(-62, Math.min(82, lat));
-  const pt = projection([lon, clampedLat]);
-  if (!pt) {
-    return [MAP_WIDTH / 2, MAP_HEIGHT / 2];
-  }
-  return [pt[0], pt[1]];
-}
-
-/**
- * Computes the accurate real-time solar night-side hemisphere SVG path using `geoCircle`.
- */
-export function buildSolarTerminatorPath(now: Date): string {
-  const utcHours = now.getUTCHours() + now.getUTCMinutes() / 60 + now.getUTCSeconds() / 3600;
-  const sunLon = (12 - utcHours) * 15;
-  const dayOfYear = Math.floor(
-    (now.getTime() - Date.UTC(now.getUTCFullYear(), 0, 0)) / 86_400_000,
-  );
-  const declDeg = -23.44 * Math.cos((2 * Math.PI * (dayOfYear + 10)) / 365);
-
-  const antiSunLon = ((sunLon + 180 + 540) % 360) - 180;
-  const nightHemisphere = geoCircle().center([antiSunLon, -declDeg]).radius(90)();
-  return pathGenerator(nightHemisphere) ?? '';
-}
-
-function toRotatedLon(lon: number): number {
-  return ((lon - MAP_CENTER_LON + 540) % 360) - 180;
-}
-
-/**
- * Builds smooth curved geodesic route SVG paths split cleanly at the rotated map
- * edge seam (`|ΔrotLon| > 180`), clamping extreme polar endpoints cleanly.
- */
-export function buildMercatorRouteSegments(waypoints: SantaWaypoint[]): string[] {
-  if (waypoints.length < 2) return [];
-
-  const groups: Array<Array<[number, number]>> = [];
-  let current: Array<[number, number]> = [];
-
-  for (let i = 0; i < waypoints.length; i++) {
-    const wp = waypoints[i];
-    const clampedLat = Math.max(-62, Math.min(82, wp.lat));
-    const coord: [number, number] = [wp.lon, clampedLat];
-
-    if (i === 0) {
-      current = [coord];
-    } else {
-      const prev = waypoints[i - 1];
-      if (Math.abs(toRotatedLon(wp.lon) - toRotatedLon(prev.lon)) > 180) {
-        if (current.length >= 2) groups.push(current);
-        current = [coord];
-      } else {
-        current.push(coord);
-      }
+  const project = (lon: number, lat: number): [number, number] => {
+    const pt = projection([lon, clampLat(lat, MAX_POINT_LAT)]);
+    if (!pt) {
+      return [MAP_WIDTH / 2, MAP_HEIGHT / 2];
     }
+    return [pt[0], pt[1]];
+  };
+
+  const buildSolarTerminatorPath = (now: Date): string => {
+    const utcHours = now.getUTCHours() + now.getUTCMinutes() / 60 + now.getUTCSeconds() / 3600;
+    const sunLon = (12 - utcHours) * 15;
+    const dayOfYear = Math.floor(
+      (now.getTime() - Date.UTC(now.getUTCFullYear(), 0, 0)) / 86_400_000,
+    );
+    const declDeg = -23.44 * Math.cos((2 * Math.PI * (dayOfYear + 10)) / 365);
+
+    const antiSunLon = normalizeLon(sunLon + 180);
+    const nightHemisphere = geoCircle().center([antiSunLon, -declDeg]).radius(90)();
+    return pathGenerator(nightHemisphere) ?? '';
+  };
+
+  const buildGeodesicPath = (points: ReadonlyArray<[number, number]>): string => {
+    const coordinates: Array<[number, number]> = [];
+    for (const [lon, lat] of points) {
+      const nextLon = normalizeLon(lon);
+      const nextLat = clampLat(lat, MAX_POINT_LAT);
+      const prev = coordinates[coordinates.length - 1];
+      if (
+        prev &&
+        Math.abs(normalizeLon(nextLon - prev[0])) <= 1e-5 &&
+        Math.abs(nextLat - prev[1]) <= 1e-5
+      ) {
+        continue;
+      }
+      coordinates.push([nextLon, nextLat]);
+    }
+
+    if (coordinates.length < 2) return '';
+
+    return (
+      pathGenerator({
+        type: 'LineString',
+        coordinates,
+      }) ?? ''
+    );
+  };
+
+  return {
+    centerLon: normLon,
+    centerLat: clampedCenterLat,
+    geometry,
+    project,
+    buildSolarTerminatorPath,
+    buildGeodesicPath,
+  };
+}
+
+/**
+ * Builds SVG paths for Santa's trip trail so far and the leg to his next destination.
+ */
+export function buildSantaFlightPaths(
+  mapView: WorldMapView,
+  mission: MissionState,
+): SantaFlightPaths {
+  let tripPath = '';
+  if (mission.phase === 'complete') {
+    tripPath = mapView.buildGeodesicPath(mission.routeWaypoints.map((w) => [w.lon, w.lat]));
+  } else if (mission.phase === 'airborne') {
+    const passedCoords: Array<[number, number]> = mission.routeWaypoints
+      .filter((w) => w.progress <= mission.routeProgress)
+      .map((w) => [w.lon, w.lat]);
+    passedCoords.push([mission.sleigh.lon, mission.sleigh.lat]);
+    tripPath = mapView.buildGeodesicPath(passedCoords);
   }
 
-  if (current.length >= 2) {
-    groups.push(current);
+  const nextDest = mission.nextWaypoints[0] ?? null;
+  if (!nextDest) {
+    return {
+      tripPath,
+      nextLegPath: '',
+      nextDestinationPoint: null,
+    };
   }
 
-  // Generate great-circle interpolated paths via d3-geo for smooth natural arcs.
-  const segments: string[] = [];
-  for (const coords of groups) {
-    const d = pathGenerator({
-      type: 'LineString',
-      coordinates: coords,
-    });
-    if (d) segments.push(d);
-  }
+  const nextLegPath = mapView.buildGeodesicPath([
+    [mission.sleigh.lon, mission.sleigh.lat],
+    [nextDest.lon, nextDest.lat],
+  ]);
 
-  return segments;
+  return {
+    tripPath,
+    nextLegPath,
+    nextDestinationPoint: mapView.project(nextDest.lon, nextDest.lat),
+  };
 }
